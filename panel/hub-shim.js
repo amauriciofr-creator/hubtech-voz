@@ -9,7 +9,7 @@ async function post(body){
   const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" });
   if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { code: "server_unavailable" });
   const j = await r.json();
-  if (j.error === "auth"){ LS.set("hubtech.sess", null); try { sessionStorage.removeItem("hubtech.user"); } catch(e){} location.reload(); throw Object.assign(new Error("Sesión vencida"), { code: "auth" }); }
+  if (j.error === "auth"){ try { localStorage.removeItem(CKEY()); } catch(e){} LS.set("hubtech.sess", null); try { sessionStorage.removeItem("hubtech.user"); } catch(e){} location.reload(); throw Object.assign(new Error("Sesión vencida"), { code: "auth" }); }
   if (j.error) throw Object.assign(new Error(j.message || j.error), { code: j.error });
   return j;
 }
@@ -31,18 +31,69 @@ async function flush(){
 
 const snap = (p, r) => ({ id: p.split("/").pop(), exists: !!r.exists, data: () => r.data == null ? undefined : JSON.parse(JSON.stringify(r.data)) });
 const plain = d => JSON.parse(JSON.stringify(d ?? null));
+
+// ---- copia local de todos los datos: el panel abre al instante con la última copia y se pone al día solo ----
+const TTL = 25000;                       // una copia de menos de 25 s se usa sin preguntar al servidor
+const CKEY = () => "hubtech.cache." + (sess?.user || "");
+let mem = null, memAt = 0, dumping = null, writes = {}, noDump = false;
+const gz = typeof DecompressionStream === "function";
+async function unz(b64){
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+function fetchDump(){
+  if (dumping) return dumping;
+  const t0 = Date.now();
+  dumping = (async () => {
+    const j = await post({ op: "dump", t: sess?.token, z: gz });
+    const txt = j.z ? await unz(j.z) : j.json;
+    const docs = JSON.parse(txt).docs;
+    for (const [p, w] of Object.entries(writes)){ if (w.t >= t0) { if (w.d == null) delete docs[p]; else docs[p] = w.d; } else delete writes[p]; }
+    const changed = !mem || JSON.stringify(mem) !== JSON.stringify(docs);
+    mem = docs; memAt = Date.now();
+    try { localStorage.setItem(CKEY(), j.z ? "z:" + j.z : "j:" + txt); } catch(e){}
+    return changed;
+  })().finally(() => { dumping = null; });
+  return dumping;
+}
+async function ensure(){
+  if (noDump) return false;
+  if (!mem || Date.now() - memAt > TTL){ try { await fetchDump(); } catch(e){ if (e.code === "bad_op"){ noDump = true; mem = null; return false; } if (!mem) throw e; } }
+  return true;
+}
+// arranque: si hay copia guardada, se usa ya y se actualiza en segundo plano
+const bootCache = (async () => {
+  if (!sess) return;
+  let c = null; try { c = localStorage.getItem(CKEY()); } catch(e){}
+  if (!c) return;
+  try { mem = JSON.parse(c.startsWith("z:") ? await unz(c.slice(2)) : c.slice(2)).docs; memAt = Date.now(); } catch(e){ mem = null; return; }
+  setTimeout(() => fetchDump().then(ch => { if (ch && window.HUB.onFresh) window.HUB.onFresh(); }).catch(() => {}), 50);
+})();
+const isFile = p => p.includes("/arch/");
+function local(p, d){ writes[p] = { d: plain(d), t: Date.now() }; if (mem){ if (d == null) delete mem[p]; else mem[p] = plain(d); } }
+
 const db = {
   doc(p){ return {
     id: p.split("/").pop(),
-    async get(){ return snap(p, await call({ o: "get", p })); },
-    async set(d, opt){
-      if (opt?.merge){ const cur = await call({ o: "get", p }); d = { ...(cur.data || {}), ...d }; }
-      await call({ o: "set", p, d: plain(d) });
+    async get(){
+      await bootCache;
+      if (isFile(p) || !(await ensure())) return snap(p, await call({ o: "get", p }));
+      return snap(p, { exists: p in mem, data: mem[p] });
     },
-    async update(d){ const cur = await call({ o: "get", p }); await call({ o: "set", p, d: plain({ ...(cur.data || {}), ...d }) }); },
-    async delete(){ await call({ o: "del", p }); }
+    async set(d, opt){
+      if (opt?.merge){ const cur = (await this.get()).data() || {}; d = { ...cur, ...d }; }
+      local(p, d); await call({ o: "set", p, d: plain(d) });
+    },
+    async update(d){ const cur = (await this.get()).data() || {}; return this.set({ ...cur, ...d }); },
+    async delete(){ local(p, null); await call({ o: "del", p }); }
   }; },
-  collection(c){ return { async get(){ const r = await call({ o: "list", c }); const docs = r.docs.map(x => snap(c + "/" + x.id, { exists: true, data: x.data })); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f) }; } }; }
+  collection(c){ return { async get(){
+    await bootCache;
+    if (!(await ensure())){ const r = await call({ o: "list", c }); const docs = r.docs.map(x => snap(c + "/" + x.id, { exists: true, data: x.data })); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f) }; }
+    const depth = c.split("/").length + 1;
+    const docs = Object.keys(mem).filter(p => p.startsWith(c + "/") && p.split("/").length === depth).map(p => snap(p, { exists: true, data: mem[p] }));
+    return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f) };
+  } }; }
 };
 const mcp = { async callTool(server, tool, args){ return await call({ o: "mcp", tool, args }); } };
 const user = { async isOwner(){ return sess?.rol === "admin"; }, async id(){ return sess?.user || null; } };
@@ -71,7 +122,7 @@ window.HUB = {
     sess = { token: r.token, user: r.user, rol: r.rol }; LS.set("hubtech.sess", JSON.stringify(sess));
     return null;
   },
-  async logout(){ const t = sess?.token; sess = null; LS.set("hubtech.sess", null); if (t) post({ op: "logout", t }).catch(() => {}); }
+  async logout(){ const t = sess?.token; try { localStorage.removeItem(CKEY()); } catch(e){} sess = null; mem = null; LS.set("hubtech.sess", null); if (t) post({ op: "logout", t }).catch(() => {}); }
 };
 
 window.claude = { use: async name => ({ db, mcp, user, downloads })[name] || null };
