@@ -82,10 +82,11 @@ const db = {
     },
     async set(d, opt){
       if (opt?.merge){ const cur = (await this.get()).data() || {}; d = { ...cur, ...d }; }
-      local(p, d); await call({ o: "set", p, d: plain(d) });
+      local(p, d); const w = call({ o: "set", p, d: plain(d) });
+      if (p.startsWith("snap/")) w.catch(e => console.warn("No se guardó", p, e)); else await w;
     },
     async update(d){ const cur = (await this.get()).data() || {}; return this.set({ ...cur, ...d }); },
-    async delete(){ local(p, null); await call({ o: "del", p }); }
+    async delete(){ local(p, null); const w = call({ o: "del", p }); if (p.startsWith("snap/")) w.catch(() => {}); else await w; }
   }; },
   collection(c){ return { async get(){
     await bootCache;

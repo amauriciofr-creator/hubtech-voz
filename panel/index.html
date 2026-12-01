@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Panel HUBTECH</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#884dff"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><script>window.HUB_API='https://script.google.com/macros/s/AKfycbzhJig_rcGkWlPIFLxMzUBF2r6MEq-hqmqXxj0cjdesz-dOxdU0Mv-7EwnObENp_fbj/exec';</script><script src="hub-shim.js?v=2"></script>
+<title>Panel HUBTECH</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#884dff"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><script>window.HUB_API='https://script.google.com/macros/s/AKfycbzhJig_rcGkWlPIFLxMzUBF2r6MEq-hqmqXxj0cjdesz-dOxdU0Mv-7EwnObENp_fbj/exec';</script><script src="hub-shim.js?v=3"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -1074,13 +1074,15 @@ function mcpMsg(e){
     default: return "No se pudieron leer los datos de Google Sheets (" + esc(e?.code || "error") + ").";
   }
 }
+let refreshing = false;
 async function doRefresh(manual){
-  if (!(isOwner && mcp)){ if (manual) show($("appMsg"), "Solo la cuenta dueña del panel puede actualizar desde Google Sheets.", "warn"); return; }
+  if (!mcp) return;
+  if (refreshing) return; refreshing = true;
   const b = $("btnRefresh"); b.disabled = true; b.classList.add("busy"); b.title = "Actualizando…";
   const MCP = ["needs_reauth","server_not_connected","selection_required","not_in_manifest","approval_required","consent_required","blocked_by_policy","server_unavailable","tool_error","upstream_error","cancelled"];
   try { await refreshFromSheets(); show($("appMsg"), ""); setupFilters(); render(); }
-  catch(e){ show($("appMsg"), MCP.includes(e?.code) ? mcpMsg(e) : e?.code === "quota_exceeded" ? "El panel llegó a su límite de almacenamiento. Avísame para ajustarlo." : "No se pudo guardar el resumen (" + esc(e?.code || e?.message || "error") + "). Inténtalo de nuevo.", "bad"); }
-  finally { b.disabled = false; b.classList.remove("busy"); b.title = "Actualizar datos"; }
+  catch(e){ if (me?.rol !== "admin"){ console.warn("refresh", e); return; } show($("appMsg"), MCP.includes(e?.code) ? mcpMsg(e) : e?.code === "quota_exceeded" ? "El panel llegó a su límite de almacenamiento. Avísame para ajustarlo." : "No se pudo guardar el resumen (" + esc(e?.code || e?.message || "error") + "). Inténtalo de nuevo.", "bad"); }
+  finally { refreshing = false; b.disabled = false; b.classList.remove("busy"); b.title = "Actualizar datos"; }
 }
 
 // ---------- auth flow ----------
@@ -1138,7 +1140,7 @@ async function enter(){
   try { await loadSnapshot(); await loadProv(); show($("appMsg"), ""); } catch(e){ show($("appMsg"), "No se pudieron leer los datos guardados. Recarga la página.", "bad"); }
   setupFilters(); render();
   const age = meta ? (Date.now() - Date.parse(meta.updatedAt)) / 60000 : Infinity;
-  if (adm && isOwner && age > STALE_MIN) doRefresh(false);
+  if (age > STALE_MIN) doRefresh(false);
   else if (!meta) show($("appMsg"), adm ? "Todavía no hay datos. La cuenta dueña del panel debe pulsar “Actualizar datos”." : "Todavía no hay datos cargados. Pide al administrador que los actualice.", "warn");
   startLive();
 }
@@ -1155,6 +1157,7 @@ async function liveTick(){
     if (me.rol === "admin" && isOwner){ await loadIngresos(); if (await escribirEgresos()) renderEgreso(); await escribirGastos(); await doRefresh(false); }
     else {
       const m = await db.doc("snap/meta").get();
+      if (!m.exists || Date.now() - Date.parse(m.data().updatedAt) > 120000){ await doRefresh(false); return; }
       if (m.exists && m.data().updatedAt !== meta?.updatedAt){ await loadSnapshot(); await loadProv(); await loadGastos(); setupFilters(); render(); }
     }
   } catch(e){ /* try again next minute */ }
