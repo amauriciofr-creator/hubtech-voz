@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tasador de Seminuevos</title>
+<meta name="description" content="Calcula por cuánto recibir un teléfono seminuevo (iPhone o Android) en Quito, según precios actuales de Marketplace, MercadoLibre y tiendas.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120f1c">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f5f3fb; --panel:#ffffff; --panel-2:#eeebf6; --line:#e2ddee; --fg:#17131f; --muted:#6c6680;
+  --brand:#7b45f0; --brand-2:#5b25d9; --brand-soft:#efe8ff; --on-brand:#fff;
+  --ok:#137a4b; --ok-bg:#e2f4ea; --bad:#b3242d; --bad-bg:#fde6e7; --warn:#8f5600; --warn-bg:#fff1d6;
+  --sans:"Outfit","Segoe UI",system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#120f1c; --panel:#1c1829; --panel-2:#272237; --line:#342e47; --fg:#f3f0fb; --muted:#a9a2c0;
+  --brand:#9d6bff; --brand-2:#7b45f0; --brand-soft:#2a2142; --on-brand:#fff;
+  --ok:#5fd39a; --ok-bg:#12301f; --bad:#ff8b91; --bad-bg:#3b1519; --warn:#f0b65a; --warn-bg:#382a0f;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#120f1c; --panel:#1c1829; --panel-2:#272237; --line:#342e47; --fg:#f3f0fb; --muted:#a9a2c0;
+  --brand:#9d6bff; --brand-2:#7b45f0; --brand-soft:#2a2142; --on-brand:#fff;
+  --ok:#5fd39a; --ok-bg:#12301f; --bad:#ff8b91; --bad-bg:#3b1519; --warn:#f0b65a; --warn-bg:#382a0f;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:62px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;margin-right:auto}
+.brand i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:grid;place-items:center;color:var(--on-brand);font-style:normal;font-weight:700;font-size:15px}
+.brand small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.tabs{display:flex;gap:4px;background:var(--panel-2);padding:4px;border-radius:999px}
+.tabs button{border:0;background:none;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
+.icon-btn svg{width:19px;height:19px}
+
+/* layout */
+main{padding:24px 0 60px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.stack>*+*{margin-top:16px}
+h1,h2,h3{line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:600}
+h3{font-size:16px;font-weight:600}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.step b{width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-size:13px;flex:none}
+label.f{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+input.t,select.t,textarea.t{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+textarea.t{height:auto;padding:10px 14px;min-height:64px;resize:vertical}
+.row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+
+/* chips / segmented */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:300px;overflow:auto;padding:2px}
+.model{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 12px;text-align:left;font-size:14px;line-height:1.25}
+.model small{display:block;color:var(--muted);font-size:12px}
+.model[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+.model.other{border-style:dashed}
+
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:560px){.grades{grid-template-columns:1fr 1fr}}
+.grade{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;text-align:left}
+.grade b{display:block;font-size:14px}
+.grade span{font-size:12px;color:var(--muted);line-height:1.3;display:block}
+.grade[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft)}
+
+.checks{display:grid;gap:6px}
+.check{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--brand);flex:none}
+.check .d{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.check.block .d{color:var(--bad)}
+.check:has(input:checked){border-color:var(--brand)}
+.check.block:has(input:checked){border-color:var(--bad);background:var(--bad-bg)}
+details.more{border:1px solid var(--line);border-radius:14px;padding:4px 14px;background:var(--bg)}
+details.more summary{cursor:pointer;padding:10px 0;font-weight:500;font-size:15px}
+details.more[open]{padding-bottom:14px}
+
+/* result */
+.result{position:sticky;top:80px}
+@media (max-width:900px){.result{position:static}}
+.offer{border-radius:20px;padding:20px;background:linear-gradient(140deg,var(--brand),var(--brand-2));color:var(--on-brand)}
+.offer .lbl{font-size:13px;opacity:.85;margin:0}
+.offer .big{font-size:44px;font-weight:700;line-height:1.05;margin:4px 0 2px;letter-spacing:-.02em}
+.offer .rng{font-size:14px;opacity:.9;margin:0}
+.offer.blocked{background:var(--bad-bg);color:var(--bad)}
+.offer.empty{background:var(--panel-2);color:var(--muted)}
+.lines{margin:14px 0 0;padding:0;list-style:none;font-size:14px}
+.lines li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.lines li:last-child{border-bottom:0}
+.lines li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lines li.minus span:last-child{color:var(--bad)}
+.lines li.tot{font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.badge.alta{background:var(--ok-bg);color:var(--ok)}
+.badge.media{background:var(--warn-bg);color:var(--warn)}
+.badge.baja{background:var(--bad-bg);color:var(--bad)}
+.note{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.4}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+.note.bad{background:var(--bad-bg);color:var(--bad)}
+.note.info{background:var(--panel-2);color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--brand);color:var(--on-brand);font-weight:600;text-decoration:none;font-size:14px}
+.btn:hover{background:var(--brand-2)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--fg)}
+.btn.ghost:hover{border-color:var(--brand)}
+.btn.full{width:100%}
+.btn svg{width:16px;height:16px}
+
+/* table view */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input{max-width:320px}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--panel-2);position:sticky;top:0}
+td.v{font-variant-numeric:tabular-nums;text-align:right}
+td.v button{border:0;background:none;padding:2px 4px;border-radius:6px;font-variant-numeric:tabular-nums}
+td.v button:hover{background:var(--brand-soft)}
+td.v button.edited{color:var(--brand);font-weight:600}
+td.v .o{display:block;font-size:12px;color:var(--ok)}
+tr.brandrow td{background:var(--panel-2);font-weight:600}
+@media (max-width:560px){.c-year{display:none}th,td{padding:8px}}
+
+.set-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+footer{padding:24px 0 40px;font-size:13px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:20}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i>$</i><div>Tasador de seminuevos<small>¿Por cuánto lo recibo? · Quito</small></div></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="tasar" aria-selected="true">Tasar</button>
+      <button role="tab" data-tab="tabla" aria-selected="false">Tabla</button>
+      <button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+    </nav>
+    <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ════════════ TASAR ════════════ -->
+  <section id="v-tasar" class="layout">
+    <div class="stack">
+      <div class="card">
+        <div class="step"><b>1</b><h3>Equipo</h3></div>
+        <div class="chips" id="brands"></div>
+        <input class="t" id="q" type="search" placeholder="Buscar modelo… (ej. 15 Pro, S24, Redmi Note 13)" style="margin:12px 0" autocomplete="off">
+        <div class="models" id="models"></div>
+        <div id="otherBox" hidden style="margin-top:14px">
+          <div class="note info" style="margin-bottom:12px">Modelo fuera de la lista: se estima con el precio del equipo nuevo en Ecuador y la depreciación típica de su gama. Verifica en vivo antes de ofertar.</div>
+          <div class="row">
+            <div><label class="f" for="oName">Marca y modelo</label><input class="t" id="oName" placeholder="ej. Nothing Phone (3a)"></div>
+            <div><label class="f" for="oGama">Tipo</label>
+              <select class="t" id="oGama"><option value="apple">iPhone</option><option value="premium">Android gama alta</option><option value="media" selected>Android gama media / baja</option></select></div>
+            <div><label class="f" for="oNew">Precio nuevo en Ecuador (USD)</label><input class="t num" id="oNew" type="number" inputmode="decimal" min="0" placeholder="ej. 450"></div>
+            <div><label class="f" for="oYear">Año de lanzamiento</label><input class="t num" id="oYear" type="number" inputmode="numeric" min="2015" max="2030"></div>
+          </div>
+        </div>
+        <div id="capBox" hidden style="margin-top:14px">
+          <label class="f">Almacenamiento</label>
+          <div class="chips" id="caps"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="step"><b>2</b><h3>Estado físico</h3></div>
+        <div class="grades" id="grades"></div>
+      </div>
+
+      <div class="card">
+        <div class="step"><b>3</b><h3>Batería</h3></div>
+        <div id="batIos">
+          <label class="f" for="bat">Salud de batería (Ajustes › Batería)</label>
+          <input class="t num" id="bat" type="number" inputmode="numeric" min="50" max="100" placeholder="ej. 88" style="max-width:180px">
+          <p class="hint">85 % o más: sin descuento · 80–84 %: −4 % · menos de 80 %: se descuenta el cambio de batería.</p>
+        </div>
+        <div id="batAnd" hidden>
+          <div class="chips" id="batOpts"></div>
+          <p class="hint">Android no muestra el % de salud en todos los modelos: pregunta cuánto dura la carga y revisa si la tapa está levantada.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="step"><b>4</b><h3>Revisión funcional</h3></div>
+        <div class="checks" id="checks"></div>
+      </div>
+
+      <details class="more card" id="compBox">
+        <summary>Comparar con anuncios de hoy (opcional)</summary>
+        <p class="hint" style="margin-top:0">Abre Marketplace o MercadoLibre, anota los precios de anuncios del mismo modelo y capacidad, y pégalos aquí. La app usa la mediana como valor de mercado.</p>
+        <div class="btns" style="margin:10px 0"><a class="btn ghost" id="lnkFb" target="_blank" rel="noopener">Marketplace Quito</a><a class="btn ghost" id="lnkMl" target="_blank" rel="noopener">MercadoLibre usados</a></div>
+        <textarea class="t num" id="comps" placeholder="ej. 450 460 470 480 400"></textarea>
+        <p class="hint" id="compInfo"></p>
+      </details>
+    </div>
+
+    <aside class="result stack" id="result" aria-live="polite"></aside>
+  </section>
+
+  <!-- ════════════ TABLA ════════════ -->
+  <section id="v-tabla" hidden>
+    <div class="toolbar">
+      <input class="t" id="tq" type="search" placeholder="Filtrar…">
+      <div class="chips" id="tbrands"></div>
+    </div>
+    <p class="hint" style="margin:-4px 0 12px">Valor de mercado (venta entre particulares en Quito, buen estado) y, debajo en verde, la oferta máxima de recepción para un equipo “Bueno” sin fallas. Toca un valor para corregirlo.</p>
+    <div class="tbl-wrap"><table id="tbl"></table></div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn ghost" id="exportBtn">Descargar mercado.js con mis cambios</button>
+      <button class="btn ghost" id="resetOvr">Borrar mis correcciones</button>
+    </div>
+  </section>
+
+  <!-- ════════════ AJUSTES ════════════ -->
+  <section id="v-ajustes" hidden>
+    <div class="card stack">
+      <h2>Ajustes del negocio</h2>
+      <p class="muted" style="margin:0">Se guardan en este navegador.</p>
+      <div class="set-grid">
+        <div><label class="f" for="mApple">Margen iPhone (%)</label><input class="t num" id="mApple" type="number" min="0" max="60"><p class="hint">Se vende rápido; margen menor.</p></div>
+        <div><label class="f" for="mPremium">Margen Android gama alta (%)</label><input class="t num" id="mPremium" type="number" min="0" max="60"><p class="hint">Samsung S/Z, Pixel, Xiaomi T, Edge, Magic…</p></div>
+        <div><label class="f" for="mMedia">Margen Android gama media/baja (%)</label><input class="t num" id="mMedia" type="number" min="0" max="60"><p class="hint">Se deprecia y rota más lento.</p></div>
+        <div><label class="f" for="dep">Depreciación mensual (%)</label><input class="t num" id="dep" type="number" min="0" max="10" step="0.1"><p class="hint">Ajusta solo la tabla a medida que pasa el tiempo desde la fecha de los datos.</p></div>
+        <div><label class="f" for="prem">Sobreprecio de reventa en tienda (%)</label><input class="t num" id="prem" type="number" min="0" max="50"><p class="hint">Cuánto más que un particular cobras con garantía.</p></div>
+        <div><label class="f" for="nego">Oferta inicial bajo el tope (%)</label><input class="t num" id="nego" type="number" min="0" max="30"><p class="hint">Espacio para negociar.</p></div>
+      </div>
+      <div class="btns"><button class="btn ghost" id="resetSet">Restaurar valores por defecto</button></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap" id="foot"></footer>
+
+<script src="mercado.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const D = window.TASADOR_MERCADO;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = n => "$" + Math.round(n).toLocaleString("es-EC");
+const r5 = n => Math.max(0, Math.floor(n / 5) * 5);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("tasador." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem("tasador." + k, JSON.stringify(v)); } catch {} }
+};
+
+/* ── settings ── */
+const DEF = { mApple: 22, mPremium: 27, mMedia: 32, dep: 1.5, prem: 8, nego: 8 };
+let S = Object.assign({}, DEF, store.get("ajustes", {}));
+let OVR = store.get("ovr", {});          // "modelo|cap" -> precio corregido
+const margen = g => (g === "apple" ? S.mApple : g === "premium" ? S.mPremium : S.mMedia) / 100;
+
+/* ── data aging ── */
+const fechaDatos = new Date(D.fecha + "T12:00:00");
+const meses = Math.max(0, (Date.now() - fechaDatos) / (30.44 * 864e5));
+const ageFactor = () => meses < 0.5 ? 1 : Math.pow(1 - S.dep / 100, meses);
+
+function marketBase(e, cap){
+  const k = e.modelo + "|" + cap;
+  if (OVR[k] != null) return { v: OVR[k], edited: true };
+  return { v: e.precios[cap] * ageFactor(), edited: false };
+}
+
+/* ── conditions ── */
+const GRADES = [
+  { id: "A", t: "Como nuevo",  d: "Sin marcas visibles", f: 1.00 },
+  { id: "B", t: "Bueno",       d: "Marcas leves de uso", f: 0.93 },
+  { id: "C", t: "Regular",     d: "Rayones o golpes visibles", f: 0.82 },
+  { id: "D", t: "Malo",        d: "Muy marcado, pintura gastada", f: 0.66 }
+];
+// tipo: pct (de mercado) · usd · bloquea. ios/and: aplica a iPhone / Android (por defecto ambos)
+const CHECKS = [
+  { id: "cuenta",   t: "Cuenta iCloud / Google activa (no se puede quitar)", tipo: "bloquea" },
+  { id: "imei",     t: "IMEI reportado, robado o no registrado",            tipo: "bloquea" },
+  { id: "pantalla", t: "Pantalla trizada",                                   tipo: "pct", v: 30 },
+  { id: "display",  t: "Manchas, líneas o táctil fallando",                   tipo: "pct", v: 35 },
+  { id: "trasero",  t: "Vidrio trasero roto",                                tipo: "pct", v: 12 },
+  { id: "bio",      t: "Face ID / huella no funciona",                       tipo: "pctOs", ios: 28, and: 10 },
+  { id: "camara",   t: "Alguna cámara falla o tiene manchas",                tipo: "pct", v: 15 },
+  { id: "pieza",    t: "Pantalla o batería no original / ya reparado",       tipo: "pct", v: 12 },
+  { id: "audio",    t: "Falla audio, micrófono o vibración",                 tipo: "usd", v: 25 },
+  { id: "carga",    t: "No carga bien / puerto dañado",                      tipo: "usd", v: 20 },
+  { id: "botones",  t: "Botones no responden",                               tipo: "usd", v: 15 },
+  { id: "operadora",t: "Bloqueado a una operadora",                          tipo: "pct", v: 15 },
+  { id: "esim",     t: "Solo eSIM, sin bandeja de chip (modelo USA)",        tipo: "pct", v: 7, soloIos: true },
+  { id: "caja",     t: "Sin caja ni cargador",                               tipo: "usd", v: 8 }
+];
+const BAT_AND = [
+  { id: "ok",    t: "Dura el día",          usd: 0 },
+  { id: "low",   t: "Se descarga rápido",   usd: null }, // costo según gama
+  { id: "swell", t: "Hinchada / tapa levantada", usd: null }
+];
+const batteryCost = e => {
+  if (e.gama === "apple"){
+    const n = parseInt((e.modelo.match(/iPhone (\d+)/) || [])[1] || "0", 10);
+    return n >= 15 || /Air/.test(e.modelo) ? 95 : n >= 13 ? 75 : 55;
+  }
+  return e.gama === "premium" ? 45 : 25;
+};
+
+/* ── state ── */
+const st = { brand: "Todas", eq: null, cap: null, grade: "B", bat: "", batAnd: "ok", checks: new Set(), q: "" };
+const BRANDS = ["Todas", ...[...new Set(D.equipos.map(e => e.marca))]];
+const isIos = () => st.eq && st.eq.gama === "apple";
+
+/* ── build form ── */
+function renderBrands(){
+  $("#brands").innerHTML = BRANDS.map(b => `<button class="chip" aria-pressed="${b === st.brand}" data-b="${esc(b)}">${esc(b)}</button>`).join("");
+}
+$("#brands").onclick = ev => { const b = ev.target.closest("[data-b]"); if (!b) return; st.brand = b.dataset.b; renderBrands(); renderModels(); };
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+function renderModels(){
+  const q = norm(st.q.trim());
+  const list = D.equipos.filter(e => (st.brand === "Todas" || e.marca === st.brand) && (!q || norm(e.marca + " " + e.modelo).includes(q) || norm(e.modelo).replace(/ /g, "").includes(q.replace(/ /g, ""))));
+  $("#models").innerHTML = list.map(e => {
+    const i = D.equipos.indexOf(e);
+    return `<button class="model" data-i="${i}" aria-pressed="${st.eq === e}">${esc(e.modelo)}<small>${esc(e.marca)} · ${e.anio}</small></button>`;
+  }).join("") + `<button class="model other" data-i="other" aria-pressed="${!!(st.eq && st.eq.otro)}">Otro modelo<small>No está en la lista</small></button>`;
+}
+$("#q").oninput = ev => { st.q = ev.target.value; renderModels(); };
+$("#models").onclick = ev => {
+  const b = ev.target.closest("[data-i]"); if (!b) return;
+  if (b.dataset.i === "other"){ st.eq = otherEq(); st.cap = "—"; }
+  else { st.eq = D.equipos[+b.dataset.i]; const caps = Object.keys(st.eq.precios); st.cap = caps.includes(st.cap) ? st.cap : caps[0]; }
+  st.checks.delete("esim");
+  renderModels(); renderEquipo(); calc();
+  if (matchMedia("(max-width:900px)").matches && !st.eq.otro) $("#capBox").scrollIntoView({ behavior: "smooth", block: "center" });
+};
+function otherEq(){
+  const g = $("#oGama").value, nuevo = +$("#oNew").value || 0, anio = +$("#oYear").value || new Date().getFullYear();
+  const age = Math.max(0, Math.min(6, new Date().getFullYear() - anio));
+  const v = nuevo * D.curvas[g][age];
+  return { otro: true, marca: "", modelo: $("#oName").value.trim() || "Otro modelo", anio, gama: g, conf: "baja", precios: { "—": v }, nuevo };
+}
+["#oName", "#oGama", "#oNew", "#oYear"].forEach(s => $(s).addEventListener("input", () => { if (st.eq && st.eq.otro){ st.eq = otherEq(); renderEquipo(); calc(); } }));
+
+function renderEquipo(){
+  const e = st.eq;
+  $("#otherBox").hidden = !(e && e.otro);
+  $("#capBox").hidden = !e || e.otro;
+  if (e && !e.otro){
+    $("#caps").innerHTML = Object.keys(e.precios).map(c => `<button class="chip" aria-pressed="${c === st.cap}" data-c="${c}">${c}</button>`).join("");
+  }
+  $("#batIos").hidden = !isIos();
+  $("#batAnd").hidden = !e || isIos();
+  renderChecks(); renderLinks();
+}
+$("#caps").onclick = ev => { const b = ev.target.closest("[data-c]"); if (!b) return; st.cap = b.dataset.c; renderEquipo(); calc(); };
+
+$("#grades").innerHTML = GRADES.map(g => `<button class="grade" data-g="${g.id}" aria-pressed="${g.id === st.grade}"><b>${g.t}</b><span>${g.d}</span></button>`).join("");
+$("#grades").onclick = ev => { const b = ev.target.closest("[data-g]"); if (!b) return; st.grade = b.dataset.g; document.querySelectorAll(".grade").forEach(x => x.setAttribute("aria-pressed", x.dataset.g === st.grade)); calc(); };
+
+$("#bat").oninput = ev => { st.bat = ev.target.value; calc(); };
+$("#batOpts").innerHTML = BAT_AND.map(o => `<button class="chip" data-ba="${o.id}" aria-pressed="${o.id === st.batAnd}">${o.t}</button>`).join("");
+$("#batOpts").onclick = ev => { const b = ev.target.closest("[data-ba]"); if (!b) return; st.batAnd = b.dataset.ba; document.querySelectorAll("[data-ba]").forEach(x => x.setAttribute("aria-pressed", x.dataset.ba === st.batAnd)); calc(); };
+
+function checkDesc(c){
+  if (c.tipo === "bloquea") return "No recibir";
+  if (c.tipo === "usd") return "−" + usd(c.v);
+  if (c.tipo === "pctOs") return "−" + (isIos() ? c.ios : c.and) + " %";
+  return "−" + c.v + " %";
+}
+function renderChecks(){
+  $("#checks").innerHTML = CHECKS.filter(c => !c.soloIos || isIos()).map(c =>
+    `<label class="check ${c.tipo === "bloquea" ? "block" : ""}"><input type="checkbox" data-k="${c.id}" ${st.checks.has(c.id) ? "checked" : ""}><span>${esc(c.t)}</span><span class="d">${checkDesc(c)}</span></label>`).join("");
+}
+$("#checks").onchange = ev => { const k = ev.target.dataset.k; if (!k) return; ev.target.checked ? st.checks.add(k) : st.checks.delete(k); calc(); };
+
+/* ── live links ── */
+function searchName(){
+  if (!st.eq) return "";
+  const m = st.eq.modelo.split(" / ")[0];
+  const base = st.eq.marca === "Apple" || /^(Galaxy|Pixel|Redmi|POCO|Xiaomi|Moto|Honor|Edge|Razr)/.test(m) ? m : st.eq.marca + " " + m;
+  return (st.eq.marca === "Motorola" && !/^Moto/.test(m) ? "Motorola " + m : base).replace(/^Galaxy /, "Samsung ");
+}
+function renderLinks(){
+  const n = searchName();
+  const q = n && st.cap && st.cap !== "—" ? n + " " + st.cap : n;
+  $("#lnkFb").href = "https://www.facebook.com/marketplace/quito/search/?query=" + encodeURIComponent(q || "celular");
+  const slug = norm(n || "celular").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  $("#lnkMl").href = "https://listado.mercadolibre.com.ec/celulares-y-telefonia/celulares-y-smartphones/usados/" + slug;
+}
+
+/* ── comparables ── */
+function compMedian(){
+  const nums = ($("#comps").value.match(/\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(",", "."))).filter(x => x >= 20);
+  if (nums.length < 2) return null;
+  nums.sort((a, b) => a - b);
+  const m = nums.length % 2 ? nums[(nums.length - 1) / 2] : (nums[nums.length / 2 - 1] + nums[nums.length / 2]) / 2;
+  return { m, n: nums.length, lo: nums[0], hi: nums[nums.length - 1] };
+}
+$("#comps").oninput = calc;
+
+/* ── calculation ── */
+function compute(){
+  const e = st.eq; if (!e) return null;
+  const blocks = CHECKS.filter(c => c.tipo === "bloquea" && st.checks.has(c.id));
+  let base = e.otro ? { v: e.precios["—"], edited: false } : marketBase(e, st.cap);
+  const comp = compMedian();
+  let fuente = e.otro ? "estimado por depreciación" : base.edited ? "valor corregido por ti" : "tabla " + D.ciudad;
+  if (comp){ base = { v: comp.m, edited: false }; fuente = `mediana de ${comp.n} anuncios que ingresaste`; }
+  const M = base.v;
+  const g = GRADES.find(x => x.id === st.grade);
+  const lines = [];
+  const est = M * g.f;
+  if (g.f < 1) lines.push({ t: `Estado: ${g.t.toLowerCase()} (−${Math.round((1 - g.f) * 100)} %)`, v: est - M });
+  let rep = 0;
+  // battery
+  if (isIos()){
+    const b = parseInt(st.bat, 10);
+    if (b >= 50 && b < 80){ const c = batteryCost(e); rep += c; lines.push({ t: `Batería ${b} %: cambio de batería`, v: -c }); }
+    else if (b >= 80 && b < 85){ const c = M * 0.04; rep += c; lines.push({ t: `Batería ${b} % (−4 %)`, v: -c }); }
+  } else if (st.batAnd !== "ok"){
+    let c = batteryCost(e); if (st.batAnd === "swell") c += M * 0.05;
+    rep += c; lines.push({ t: st.batAnd === "swell" ? "Batería hinchada: cambio + revisión" : "Batería degradada: cambio", v: -c });
+  }
+  CHECKS.forEach(c => {
+    if (!st.checks.has(c.id) || c.tipo === "bloquea" || (c.soloIos && !isIos())) return;
+    const pct = c.tipo === "pctOs" ? (isIos() ? c.ios : c.and) : c.v;
+    const d = c.tipo === "usd" ? c.v : M * pct / 100;
+    rep += d; lines.push({ t: c.t, v: -d });
+  });
+  const valorEquipo = Math.max(0, est - rep);
+  const m = margen(e.gama);
+  const tope = r5(valorEquipo * (1 - m));
+  const inicial = r5(tope * (1 - S.nego / 100));
+  const reventa = r5(est * (1 + S.prem / 100));
+  const utilidad = reventa - tope - rep;
+  return { e, M, base, fuente, comp, g, lines, rep, valorEquipo, m, tope, inicial, reventa, utilidad, blocks };
+}
+
+let last = null;
+function calc(){
+  const r = last = compute();
+  const box = $("#result");
+  if (!r){
+    box.innerHTML = `<div class="offer empty"><p class="lbl">Ofrece</p><p class="big">—</p><p class="rng">Elige el modelo para ver el valor.</p></div>
+      <div class="note info">Los valores salen de anuncios reales de Facebook Marketplace Quito, MercadoLibre Ecuador y tiendas open box de Quito (${fmtFecha(D.fecha)}).</div>`;
+    return;
+  }
+  const cap = r.e.otro ? "" : " · " + st.cap;
+  const titulo = esc(r.e.modelo) + cap;
+  if (r.blocks.length){
+    box.innerHTML = `<div class="offer blocked"><p class="lbl">${titulo}</p><p class="big">No recibir</p><p class="rng">${r.blocks.map(b => esc(b.t)).join(" · ")}</p></div>
+      <div class="note bad">Un equipo con cuenta activa o IMEI reportado no se puede revender ni activar en Ecuador. Pide que lo resuelva primero (cerrar sesión / factura de compra).</div>`;
+    return;
+  }
+  if (r.e.otro && !r.e.nuevo){
+    box.innerHTML = `<div class="offer empty"><p class="lbl">${titulo}</p><p class="big">—</p><p class="rng">Ingresa el precio nuevo y el año.</p></div>`;
+    return;
+  }
+  const confTxt = { alta: "Confianza alta", media: "Confianza media", baja: "Estimado · verifica" }[r.comp ? "alta" : r.e.conf];
+  const confCls = r.comp ? "alta" : r.e.conf;
+  const aged = !r.e.otro && !r.base.edited && !r.comp && meses >= 0.5;
+  box.innerHTML = `
+    <div class="offer">
+      <p class="lbl">${titulo} · ${r.g.t}</p>
+      <p class="big num">${usd(r.inicial)} – ${usd(r.tope)}</p>
+      <p class="rng">Ofrece ${usd(r.inicial)} y no pases de ${usd(r.tope)}.</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Cómo se calcula</h3><span class="badge ${confCls}">${confTxt}</span></div>
+      <ul class="lines">
+        <li><span>Valor de mercado Quito<br><small class="muted">${esc(r.fuente)}</small></span><span>${usd(r.M)}</span></li>
+        ${r.lines.map(l => `<li class="minus"><span>${esc(l.t)}</span><span>−${usd(-l.v)}</span></li>`).join("")}
+        <li class="tot"><span>Vale este equipo</span><span>${usd(r.valorEquipo)}</span></li>
+        <li class="minus"><span>Margen de la tienda (${Math.round(r.m * 100)} %)</span><span>−${usd(r.valorEquipo - r.tope)}</span></li>
+        <li class="tot"><span>Tope de recepción</span><span>${usd(r.tope)}</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <ul class="lines" style="margin:0">
+        <li><span>Reventa estimada en tienda${r.rep ? " (ya reparado)" : ""}</span><span>${usd(r.reventa)}</span></li>
+        ${r.rep ? `<li><span>Reparaciones estimadas</span><span>${usd(r.rep)}</span></li>` : ""}
+        <li class="tot"><span>Utilidad si pagas el tope</span><span style="color:var(--ok)">${usd(r.utilidad)}</span></li>
+      </ul>
+    </div>
+    ${r.comp ? `<div class="note info">Anuncios ingresados: ${r.comp.n}, de ${usd(r.comp.lo)} a ${usd(r.comp.hi)}.</div>` : ""}
+    ${aged ? `<div class="note ${meses > 3 ? "warn" : "info"}">Datos del ${fmtFecha(D.fecha)}; ajustados −${Math.round((1 - ageFactor()) * 100)} % por ${Math.round(meses)} ${Math.round(meses) === 1 ? "mes" : "meses"} de depreciación.${meses > 3 ? " Conviene actualizar la tabla." : ""}</div>` : ""}
+    ${r.e.conf === "baja" && !r.comp ? `<div class="note warn">Pocos anuncios de este modelo en Quito. Revisa los precios de hoy en “Comparar con anuncios” antes de cerrar.</div>` : ""}
+    <div class="btns">
+      <button class="btn" id="copyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar cotización</button>
+      <a class="btn ghost" id="waBtn" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn ghost" id="liveBtn">Ver anuncios</button>
+    </div>`;
+  const txt = quoteText(r);
+  $("#copyBtn").onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Cotización copiada"), () => toast("No se pudo copiar")); };
+  $("#waBtn").href = "https://wa.me/?text=" + encodeURIComponent(txt);
+  $("#liveBtn").onclick = () => { $("#compBox").open = true; $("#compBox").scrollIntoView({ behavior: "smooth", block: "start" }); };
+}
+function quoteText(r){
+  const det = [r.g.t.toLowerCase()];
+  if (isIos() && st.bat) det.push("batería " + st.bat + " %");
+  r.lines.filter(l => !/^Estado/.test(l.t)).forEach(l => det.push(l.t.replace(/ \(.*\)$/, "").toLowerCase()));
+  return `Cotización de recepción · ${r.e.modelo}${r.e.otro ? "" : " " + st.cap}\nEstado: ${det.join(", ")}\nTe lo recibimos en ${usd(r.tope)}.\nValor sujeto a revisión física del equipo.`;
+}
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function fmtFecha(s){ const d = new Date(s + "T12:00:00"); return d.getDate() + " " + MESES[d.getMonth()] + " " + d.getFullYear(); }
+function toast(t){ const el = document.createElement("div"); el.className = "toast"; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1800); }
+
+/* ── table view ── */
+let tBrand = "Todas";
+function renderTable(){
+  $("#tbrands").innerHTML = BRANDS.map(b => `<button class="chip" aria-pressed="${b === tBrand}" data-tb="${esc(b)}">${esc(b)}</button>`).join("");
+  const q = norm($("#tq").value.trim());
+  const rows = D.equipos.filter(e => (tBrand === "Todas" || e.marca === tBrand) && (!q || norm(e.marca + " " + e.modelo).includes(q)));
+  const maxCaps = Math.max(1, ...rows.map(e => Object.keys(e.precios).length));
+  let html = `<thead><tr><th>Modelo</th><th class="c-year">Año</th><th>Datos</th>${Array.from({ length: maxCaps }, (_, i) => `<th style="text-align:right">Capacidad ${i + 1}</th>`).join("")}</tr></thead><tbody>`;
+  let prev = "";
+  rows.forEach(e => {
+    if (e.marca !== prev){ html += `<tr class="brandrow"><td colspan="${3 + maxCaps}">${esc(e.marca)}</td></tr>`; prev = e.marca; }
+    const i = D.equipos.indexOf(e);
+    const caps = Object.keys(e.precios);
+    html += `<tr><td>${esc(e.modelo)}</td><td class="c-year">${e.anio}</td><td><span class="badge ${e.conf}">${e.conf}</span></td>` +
+      Array.from({ length: maxCaps }, (_, j) => {
+        const c = caps[j]; if (!c) return "<td></td>";
+        const b = marketBase(e, c);
+        const oferta = r5(b.v * GRADES[1].f * (1 - margen(e.gama)));
+        return `<td class="v"><span class="muted" style="font-size:12px">${c}</span> <button data-ei="${i}" data-c="${c}" class="${b.edited ? "edited" : ""}" title="Corregir valor">${usd(b.v)}</button><span class="o">recibe ${usd(oferta)}</span></td>`;
+      }).join("") + "</tr>";
+  });
+  $("#tbl").innerHTML = html + "</tbody>";
+}
+$("#tq").oninput = renderTable;
+$("#tbrands").onclick = ev => { const b = ev.target.closest("[data-tb]"); if (!b) return; tBrand = b.dataset.tb; renderTable(); };
+$("#tbl").onclick = ev => {
+  const b = ev.target.closest("[data-ei]"); if (!b) return;
+  const e = D.equipos[+b.dataset.ei], c = b.dataset.c, k = e.modelo + "|" + c;
+  const cur = Math.round(marketBase(e, c).v);
+  const v = prompt(`Valor de mercado en Quito para ${e.modelo} ${c} (USD).\nDeja vacío para volver al valor de la tabla.`, cur);
+  if (v === null) return;
+  const n = parseFloat(String(v).replace(",", "."));
+  if (String(v).trim() === "") delete OVR[k]; else if (n > 0) OVR[k] = n; else return;
+  store.set("ovr", OVR); renderTable(); calc();
+};
+$("#resetOvr").onclick = () => { if (!Object.keys(OVR).length || confirm("¿Borrar todas tus correcciones de precio?")){ OVR = {}; store.set("ovr", OVR); renderTable(); calc(); } };
+$("#exportBtn").onclick = () => {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const eqs = D.equipos.map(e => {
+    const p = {}; Object.keys(e.precios).forEach(c => { const k = e.modelo + "|" + c; p[c] = OVR[k] != null ? Math.round(OVR[k]) : Math.round(e.precios[c] * ageFactor()); });
+    return Object.assign({}, e, { precios: p });
+  });
+  const out = "/* Exportado desde el Tasador el " + hoy + " (incluye depreciación y correcciones). */\nwindow.TASADOR_MERCADO = " + JSON.stringify(Object.assign({}, D, { fecha: hoy, equipos: eqs }), null, 1) + ";\n";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], { type: "text/javascript" })); a.download = "mercado.js"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+/* ── settings view ── */
+const SET_IDS = Object.keys(DEF);
+function renderSettings(){ SET_IDS.forEach(k => { $("#" + k).value = S[k]; }); }
+SET_IDS.forEach(k => $("#" + k).addEventListener("input", ev => { const n = parseFloat(ev.target.value); if (!isNaN(n)){ S[k] = n; store.set("ajustes", S); calc(); } }));
+$("#resetSet").onclick = () => { S = Object.assign({}, DEF); store.set("ajustes", {}); renderSettings(); calc(); };
+
+/* ── tabs & theme ── */
+document.querySelector(".tabs").onclick = ev => {
+  const b = ev.target.closest("[data-tab]"); if (!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  ["tasar", "tabla", "ajustes"].forEach(t => { $("#v-" + t).hidden = t !== b.dataset.tab; });
+  if (b.dataset.tab === "tabla") renderTable();
+  if (b.dataset.tab === "ajustes") renderSettings();
+  store.set("tab", b.dataset.tab);
+};
+const th = store.get("tema", null); if (th) document.documentElement.dataset.theme = th;
+$("#themeBtn").onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "light" : "dark"; store.set("tema", document.documentElement.dataset.theme);
+};
+
+$("#foot").innerHTML = `Valores de referencia de ${esc(D.ciudad)} al ${fmtFecha(D.fecha)}: mediana de anuncios activos en Facebook Marketplace Quito, MercadoLibre Ecuador (usados) y precios open box de tiendas de Quito. ` +
+  `El valor final depende de la revisión física. ${D.equipos.length} modelos de ${BRANDS.length - 1} marcas.`;
+
+$("#oYear").value = new Date().getFullYear() - 1;
+renderBrands(); renderModels(); renderEquipo(); calc();
+const savedTab = store.get("tab", "tasar"); if (savedTab !== "tasar") document.querySelector(`[data-tab="${savedTab}"]`).click();
+</script>
+</body>
+</html>
