@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tasador de Seminuevos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Calcula por cuánto recibir un teléfono seminuevo (iPhone o Android) en Quito, según precios actuales de Marketplace, MercadoLibre y tiendas.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#120f1c">
@@ -32,17 +33,18 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 [hidden]{display:none!important}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:var(--brand)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .muted{color:var(--muted)}
 .num{font-variant-numeric:tabular-nums}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:12px;min-height:62px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;margin-right:auto}
 .brand i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:grid;place-items:center;color:var(--on-brand);font-style:normal;font-weight:700;font-size:15px}
@@ -141,6 +143,7 @@ td.v{font-variant-numeric:tabular-nums;text-align:right}
 td.v button{border:0;background:none;padding:2px 4px;border-radius:6px;font-variant-numeric:tabular-nums}
 td.v button:hover{background:var(--brand-soft)}
 td.v button.edited{color:var(--brand);font-weight:600}
+td.v input.edit{width:84px;height:32px;border-radius:8px;border:1.5px solid var(--brand);background:var(--bg);padding:0 8px;text-align:right}
 td.v .o{display:block;font-size:12px;color:var(--ok)}
 tr.brandrow td{background:var(--panel-2);font-weight:600}
 @media (max-width:560px){.c-year{display:none}th,td{padding:8px}}
@@ -232,9 +235,10 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--muted)}
     <p class="hint" style="margin:-4px 0 12px">Valor de mercado (venta entre particulares en Quito, buen estado) y, debajo en verde, la oferta máxima de recepción para un equipo “Bueno” sin fallas. Toca un valor para corregirlo.</p>
     <div class="tbl-wrap"><table id="tbl"></table></div>
     <div class="btns" style="margin-top:14px">
-      <button class="btn ghost" id="exportBtn">Descargar mercado.js con mis cambios</button>
+      <button class="btn ghost" id="exportBtn">Copiar mercado.js con mis cambios</button>
       <button class="btn ghost" id="resetOvr">Borrar mis correcciones</button>
     </div>
+    <textarea class="t num" id="exportOut" hidden rows="6" style="margin-top:12px;font-size:12px" readonly></textarea>
   </section>
 
   <!-- ════════════ AJUSTES ════════════ -->
@@ -550,16 +554,33 @@ function renderTable(){
 $("#tq").oninput = renderTable;
 $("#tbrands").onclick = ev => { const b = ev.target.closest("[data-tb]"); if (!b) return; tBrand = b.dataset.tb; renderTable(); };
 $("#tbl").onclick = ev => {
-  const b = ev.target.closest("[data-ei]"); if (!b) return;
+  const b = ev.target.closest("button[data-ei]"); if (!b) return;
   const e = D.equipos[+b.dataset.ei], c = b.dataset.c, k = e.modelo + "|" + c;
-  const cur = Math.round(marketBase(e, c).v);
-  const v = prompt(`Valor de mercado en Quito para ${e.modelo} ${c} (USD).\nDeja vacío para volver al valor de la tabla.`, cur);
-  if (v === null) return;
-  const n = parseFloat(String(v).replace(",", "."));
-  if (String(v).trim() === "") delete OVR[k]; else if (n > 0) OVR[k] = n; else return;
-  store.set("ovr", OVR); renderTable(); calc();
+  const inp = document.createElement("input");
+  inp.className = "edit num"; inp.type = "number"; inp.inputMode = "decimal"; inp.min = "0";
+  inp.value = Math.round(marketBase(e, c).v); inp.title = "Enter para guardar · vacío vuelve al valor de la tabla";
+  b.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const save = ok => {
+    if (done) return; done = true;
+    if (ok){
+      const v = inp.value.trim(), n = parseFloat(v.replace(",", "."));
+      if (v === "") delete OVR[k]; else if (n > 0) OVR[k] = n;
+      store.set("ovr", OVR); toast(v === "" ? "Valor de la tabla restaurado" : "Valor guardado");
+    }
+    renderTable(); calc();
+  };
+  inp.onkeydown = ev2 => { if (ev2.key === "Enter") save(true); if (ev2.key === "Escape") save(false); };
+  inp.onblur = () => save(true);
 };
-$("#resetOvr").onclick = () => { if (!Object.keys(OVR).length || confirm("¿Borrar todas tus correcciones de precio?")){ OVR = {}; store.set("ovr", OVR); renderTable(); calc(); } };
+let resetArmed = 0;
+$("#resetOvr").onclick = ev => {
+  const b = ev.currentTarget;
+  if (!Object.keys(OVR).length){ toast("No hay correcciones"); return; }
+  if (Date.now() - resetArmed > 4000){ resetArmed = Date.now(); b.textContent = "Toca otra vez para confirmar"; setTimeout(() => { b.textContent = "Borrar mis correcciones"; }, 4000); return; }
+  resetArmed = 0; b.textContent = "Borrar mis correcciones";
+  OVR = {}; store.set("ovr", OVR); renderTable(); calc(); toast("Correcciones borradas");
+};
 $("#exportBtn").onclick = () => {
   const hoy = new Date().toISOString().slice(0, 10);
   const eqs = D.equipos.map(e => {
@@ -567,8 +588,8 @@ $("#exportBtn").onclick = () => {
     return Object.assign({}, e, { precios: p });
   });
   const out = "/* Exportado desde el Tasador el " + hoy + " (incluye depreciación y correcciones). */\nwindow.TASADOR_MERCADO = " + JSON.stringify(Object.assign({}, D, { fecha: hoy, equipos: eqs }), null, 1) + ";\n";
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], { type: "text/javascript" })); a.download = "mercado.js"; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  const fallback = () => { const ta = $("#exportOut"); ta.hidden = false; ta.value = out; ta.focus(); ta.select(); toast("Selecciona y copia el texto"); };
+  try { navigator.clipboard.writeText(out).then(() => toast("mercado.js copiado: pégalo en tasador/mercado.js"), fallback); } catch { fallback(); }
 };
 
 /* ── settings view ── */
