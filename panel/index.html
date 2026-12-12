@@ -1161,7 +1161,15 @@ async function liveTick(){
       if (m.exists && m.data().updatedAt !== meta?.updatedAt){ await loadSnapshot(); await loadProv(); await loadGastos(); setupFilters(); render(); }
     }
   } catch(e){ /* try again next minute */ }
-  finally { liveBusy = false; }
+  finally { liveBusy = false; listsTick(); }
+}
+let listsBusy = false;
+async function listsTick(){
+  if (!me || listsBusy || document.hidden || uiBusy()) return;
+  listsBusy = true;
+  try { await loadEgresos(); if (uiBusy()) return; renderEgreso(); renderProformas(); renderPartePago(); renderGarantias(); renderServicio(); }
+  catch(e){ console.warn("listas", e); }
+  finally { listsBusy = false; }
 }
 function startLive(){ clearInterval(liveT); liveT = setInterval(liveTick, LIVE_SEC * 1000); }
 if (window.HUB) window.HUB.onFresh = () => liveTick();
@@ -1272,6 +1280,7 @@ function showTab(tab){
   document.querySelectorAll(".tabp").forEach(s => s.hidden = s.dataset.panel !== tab);
   $("periodBar").hidden = tab === "inventario" || tab === "web" || tab === "reporte" || tab === "prov" || tab === "compras" || tab === "ingreso" || tab === "egreso" || tab === "proforma" || tab === "partepago" || tab === "garantia" || tab === "servicio" || (tab === "gastos" && !!me && !P().gastos);
   if (tab === "reporte") loadReport();
+  if (["egreso", "proforma", "partepago", "garantia", "servicio"].includes(tab)) listsTick();
   if (me) renderProvNotice();
   ss.set("hubtech.tab", tab);
   const tb = document.querySelector(`.tabs [data-tab="${tab}"]`); if (tb && tb.offsetParent) tb.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
