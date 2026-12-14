@@ -1149,8 +1149,9 @@ $("btnRefresh").onclick = () => doRefresh(true);
 // ---------- live mode: owner re-reads Google Sheets, everyone else re-reads the saved snapshot ----------
 let liveT = null, liveBusy = false;
 // don't redraw under someone typing or editing a form
-const uiBusy = () => { const a = document.activeElement; return (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) || !$("provEdit").hidden || !$("usersCard").hidden || !$("fxEdit").hidden || !$("cmpEdit").hidden || !$("ingEdit").hidden || !$("egrEdit").hidden || !$("proEdit").hidden || !$("ppEdit").hidden || !$("garEdit").hidden || !$("otEdit").hidden || !$("gasEdit").hidden; };
+const uiBusy = () => { const a = document.activeElement; return (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !["fDay", "fMonth", "fAsesor"].includes(a.id)) || !$("provEdit").hidden || !$("usersCard").hidden || !$("fxEdit").hidden || !$("cmpEdit").hidden || !$("ingEdit").hidden || !$("egrEdit").hidden || !$("proEdit").hidden || !$("ppEdit").hidden || !$("garEdit").hidden || !$("otEdit").hidden || !$("gasEdit").hidden; };
 async function liveTick(){
+  if (me && !document.hidden && ((!dayPinned && view.day && view.day !== todayIso()) || (!monthPinned && view.month && view.month !== todayIso().slice(0, 7)))){ setupFilters(); render(); }
   if (!me || liveBusy || document.hidden || uiBusy()) return;
   liveBusy = true;
   try {
@@ -1177,11 +1178,13 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) live
 
 // ---------- filters ----------
 const todayIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+// la fecha y el mes siguen al día de hoy salvo que el usuario elija otro (así el panel instalado que queda abierto cambia de día solo)
+let dayPinned = false, monthPinned = false;
 function setupFilters(){
   const days = [...new Set(data.ventas.map(v => v[0]))].sort();
   const months = [...new Set([...data.ventas.map(v => v[0].slice(0, 7)), todayIso().slice(0, 7)])].sort().reverse();
-  view.day = view.day || (days.includes(todayIso()) ? todayIso() : (days[days.length - 1] || todayIso()));
-  view.month = view.month || months[0];
+  if (!dayPinned || !view.day) view.day = todayIso();
+  if (!monthPinned || !view.month) view.month = todayIso().slice(0, 7);
   $("fDay").value = view.day;
   $("fMonth").innerHTML = months.map(m => `<option value="${m}">${MESES[+m.slice(5) - 1]} ${m.slice(0, 4)}</option>`).join("");
   $("fMonth").value = view.month;
@@ -1193,8 +1196,8 @@ function setupFilters(){
 }
 $("pDay").onclick = () => { view.mode = "day"; render(); };
 $("pMonth").onclick = () => { view.mode = "month"; render(); };
-$("fDay").onchange = e => { view.day = e.target.value; render(); };
-$("fMonth").onchange = e => { view.month = e.target.value; render(); };
+$("fDay").onchange = e => { view.day = e.target.value || todayIso(); dayPinned = view.day !== todayIso(); render(); };
+$("fMonth").onchange = e => { view.month = e.target.value; monthPinned = view.month !== todayIso().slice(0, 7); render(); };
 $("fAsesor").onchange = e => { view.asesor = e.target.value; render(); };
 $("fSearch").oninput = e => { view.q = e.target.value.trim().toUpperCase(); renderDetail(currentSales()); };
 
@@ -1233,7 +1236,8 @@ function render(){
   // comparison with previous period (previous day, or previous month up to the same day)
   const prev = prevSales(), pt = totals(prev), prevG = p.gastos ? gasRows().filter(g => inPrev(g[0])).reduce((s, g) => s + g[5], 0) : 0;
   const cmpLbl = view.mode === "day" ? "vs. día anterior" : "vs. mes anterior a la fecha";
-  const dl = (a, b, lowerIsGood) => b ? `<span class="delta ${(a >= b) !== !!lowerIsGood ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${Math.abs((a - b) / b * 100).toFixed(0)}%</span> ${cmpLbl}` : "";
+  const noSalesYet = view.mode === "day" && view.day === todayIso() && !t.n;
+  const dl = (a, b, lowerIsGood) => b && !noSalesYet ? `<span class="delta ${(a >= b) !== !!lowerIsGood ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${Math.abs((a - b) / b * 100).toFixed(0)}%</span> ${cmpLbl}` : "";
   const ticket = t.n ? t.cob / t.n : 0;
   let k = kpi("Venta total", money(t.cob), `${t.n} ${t.n === 1 ? "venta" : "ventas"} · ${t.tel} tel. · ${t.acc} acc. · ${t.serv} serv.<br>${dl(t.cob, pt.cob)}`, true);
   if (p.costos) k += kpi("Ganancia", money(t.gan), (t.sinCosto ? `${t.sinCosto} sin costo registrado · ` : "") + dl(t.gan, pt.gan));
