@@ -6,7 +6,12 @@ const LS = { get(k){ try { return localStorage.getItem(k); } catch(e){ return nu
 let sess = null; try { sess = JSON.parse(LS.get("hubtech.sess") || "null"); } catch(e){}
 
 async function post(body){
-  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" });
+  // sin respuesta en 90 s se corta: una llamada colgada (internet que se cae, equipo que se suspende) dejaba el panel sin actualizar hasta recargar
+  const ac = typeof AbortController === "function" ? new AbortController() : null, to = ac ? setTimeout(() => ac.abort(), 90000) : 0;
+  let r;
+  try { r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow", signal: ac?.signal }); }
+  catch(e){ throw Object.assign(new Error(e?.name === "AbortError" ? "Tiempo de espera agotado" : String(e?.message || e)), { code: "server_unavailable" }); }
+  finally { clearTimeout(to); }
   if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), { code: "server_unavailable" });
   const j = await r.json();
   if (j.error === "auth"){ try { localStorage.removeItem(CKEY()); } catch(e){} LS.set("hubtech.sess", null); try { sessionStorage.removeItem("hubtech.user"); } catch(e){} location.reload(); throw Object.assign(new Error("Sesión vencida"), { code: "auth" }); }

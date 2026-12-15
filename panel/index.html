@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Panel HUBTECH</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#884dff"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><script>window.HUB_API='https://script.google.com/macros/s/AKfycbzhJig_rcGkWlPIFLxMzUBF2r6MEq-hqmqXxj0cjdesz-dOxdU0Mv-7EwnObENp_fbj/exec';</script><script src="hub-shim.js?v=3"></script>
+<title>Panel HUBTECH</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#884dff"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><script>window.HUB_API='https://script.google.com/macros/s/AKfycbzhJig_rcGkWlPIFLxMzUBF2r6MEq-hqmqXxj0cjdesz-dOxdU0Mv-7EwnObENp_fbj/exec';</script><script src="hub-shim.js?v=4"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -1151,8 +1151,8 @@ let liveT = null, liveBusy = false;
 // don't redraw under someone typing or editing a form
 const uiBusy = () => { const a = document.activeElement; return (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !["fDay", "fMonth", "fAsesor"].includes(a.id)) || !$("provEdit").hidden || !$("usersCard").hidden || !$("fxEdit").hidden || !$("cmpEdit").hidden || !$("ingEdit").hidden || !$("egrEdit").hidden || !$("proEdit").hidden || !$("ppEdit").hidden || !$("garEdit").hidden || !$("otEdit").hidden || !$("gasEdit").hidden; };
 async function liveTick(){
-  if (me && !document.hidden && ((!dayPinned && view.day && view.day !== todayIso()) || (!monthPinned && view.month && view.month !== todayIso().slice(0, 7)))){ setupFilters(); render(); }
-  if (!me || liveBusy || document.hidden || uiBusy()) return;
+  if (me && ((!dayPinned && view.day && view.day !== todayIso()) || (!monthPinned && view.month && view.month !== todayIso().slice(0, 7)))){ setupFilters(); render(); }
+  if (!me || liveBusy || uiBusy()) return;
   liveBusy = true;
   try {
     if (me.rol === "admin" && isOwner){ await loadIngresos(); if (await escribirEgresos()) renderEgreso(); await escribirGastos(); await doRefresh(false); }
@@ -1223,7 +1223,7 @@ function render(){
   const p = P();
   $("pDay").setAttribute("aria-pressed", view.mode === "day"); $("pMonth").setAttribute("aria-pressed", view.mode === "month");
   $("dayBox").hidden = view.mode !== "day"; $("monthBox").hidden = view.mode !== "month";
-  $("freshness").textContent = meta ? "Datos al " + new Date(meta.updatedAt).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" }) : "Sin datos";
+  $("freshness").textContent = meta ? "Datos al " + new Date(meta.updatedAt).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" }) + (Date.now() - Date.parse(meta.updatedAt) > 10 * 60000 ? " · desactualizado, pulsa ⟳ o recarga" : "") : "Sin datos";
   const d = new Date(view.day + "T12:00:00");
   const who = !p.equipo ? ` · ${me.asesor || "sin asesor asignado"}` : view.asesor ? ` · ${view.asesor}` : "";
   $("periodTitle").textContent = (view.mode === "day" ? `${DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1)} ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}` : `${MESES[+view.month.slice(5) - 1][0].toUpperCase() + MESES[+view.month.slice(5) - 1].slice(1)} ${view.month.slice(0, 4)}`) + who;
