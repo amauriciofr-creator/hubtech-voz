@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kit de Supervivencia Económica 2027</title>
+<meta name="description" content="Ordena tu dinero, prioriza gastos y prueba nuevas fuentes de ingreso. Tus datos se quedan en tu teléfono.">
+<meta name="theme-color" content="#1b2539">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kit 2027">
+<style>
+/* Una columna pensada para el pulgar: resumen arriba, hojas de trabajo como tarjetas, navegación fija abajo. Colores del PDF: azul marino y verde azulado. */
+:root{
+  --bg:#f3f5f8; --panel:#ffffff; --panel-2:#eef2f5; --line:#dde3ea; --fg:#141c2b; --muted:#5d6879;
+  --navy:#1b2539; --brand:#237a6f; --brand-2:#1a5f56; --brand-bg:#e6f2f0; --on-brand:#fff;
+  --ok:#137a4b; --ok-bg:#e2f4ea; --bad:#b3242d; --bad-bg:#fde6e7; --warn:#8f5600; --warn-bg:#fff1d6;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1522; --panel:#18202f; --panel-2:#212b3c; --line:#2d384b; --fg:#eef2f7; --muted:#9aa6b8;
+  --navy:#0b111c; --brand:#4fc1b0; --brand-2:#3aa596; --brand-bg:#15302d; --on-brand:#06201c;
+  --ok:#5fd39a; --ok-bg:#12301f; --bad:#ff8b91; --bad-bg:#3b1519; --warn:#f0b65a; --warn-bg:#382a0f;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1522; --panel:#18202f; --panel-2:#212b3c; --line:#2d384b; --fg:#eef2f7; --muted:#9aa6b8;
+  --navy:#0b111c; --brand:#4fc1b0; --brand-2:#3aa596; --brand-bg:#15302d; --on-brand:#06201c;
+  --ok:#5fd39a; --ok-bg:#12301f; --bad:#ff8b91; --bad-bg:#3b1519; --warn:#f0b65a; --warn-bg:#382a0f;
+  color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--sans);min-height:100vh;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+header.top{background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 14px;
+  position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px}
+header.top h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px;flex:1}
+header.top small{display:block;font-weight:400;opacity:.7;font-size:12px;letter-spacing:.6px}
+.iconbtn{background:rgba(255,255,255,.1);border:0;color:#fff;width:38px;height:38px;border-radius:10px;font-size:18px;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 14px 24px}
+h2{font-size:22px;margin:6px 2px 4px}
+.lead{color:var(--muted);margin:0 2px 14px;font-size:14.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:16px;color:var(--brand)}
+.note{background:var(--brand-bg);border:1px solid color-mix(in srgb,var(--brand) 35%,transparent);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14.5px}
+.note b{color:var(--brand)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{flex:1;font-size:14.5px}
+.row .sub{display:block;color:var(--muted);font-size:12px}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%;min-width:0}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
+textarea{resize:vertical;min-height:64px}
+.money{width:118px;text-align:right;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{margin-bottom:10px}
+.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 14px;cursor:pointer;background:var(--brand);color:var(--on-brand)}
+.btn.ghost{background:var(--panel-2);color:var(--fg);border:1px solid var(--line)}
+.btn.small{padding:7px 10px;font-size:14px;border-radius:10px}
+.btn.danger{background:var(--bad-bg);color:var(--bad)}
+.btn.block{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.kpi .l{font-size:12.5px;color:var(--muted)}
+.kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi.big{grid-column:1/-1}
+.kpi.big .v{font-size:30px}
+.pos{color:var(--ok)} .neg{color:var(--bad)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--panel-2);color:var(--muted)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+.bar{height:8px;background:var(--panel-2);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 4px 6px}
+table.t td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:middle}
+table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.t input{padding:7px 8px;text-align:right}
+table.t tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--panel)}
+.item .head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.item .head input{font-weight:600}
+.del{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 6px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.check:first-of-type{border-top:0}
+.check input{width:24px;height:24px;flex:none;accent-color:var(--brand);margin:0}
+.check .d{font-weight:700;color:var(--brand);width:46px;flex:none}
+.check.done span{text-decoration:line-through;color:var(--muted)}
+ul.tips{margin:0;padding-left:18px;font-size:14.5px} ul.tips li{margin:4px 0}
+.prompt{background:var(--panel-2);border-radius:12px;padding:10px 12px;font-size:14px;margin:6px 0 8px;white-space:pre-wrap}
+.seg{display:flex;background:var(--panel-2);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;font:inherit;font-size:13px;padding:6px 4px;border-radius:8px;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--panel);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.muted{color:var(--muted)} .small{font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:14px;font-size:14px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
+  display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:6}
+nav.tabs button{flex:1;background:none;border:0;font:inherit;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer}
+nav.tabs button .ic{font-size:21px;line-height:1}
+nav.tabs button.on{color:var(--brand);font-weight:600}
+.menu a{display:flex;align-items:center;gap:12px;padding:13px 4px;border-top:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:15.5px}
+.menu a:first-child{border-top:0}
+.menu a .ic{font-size:20px;width:28px;text-align:center}
+.menu a .go{margin-left:auto;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.pro{border:1.5px dashed var(--brand)}
+.pro .tag{float:right}
+.back{background:none;border:0;color:var(--brand);font:inherit;font-weight:600;padding:4px 0;margin-bottom:4px;cursor:pointer}
+dialog{border:0;border-radius:18px;padding:0;max-width:440px;width:calc(100% - 28px);background:var(--panel);color:var(--fg)}
+dialog::backdrop{background:rgba(5,10,20,.55)}
+dialog .in{padding:18px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div style="font-size:26px">🧭</div>
+  <h1>Kit de Supervivencia Económica<small>PLANIFICA · PRIORIZA · ACTÚA</small></h1>
+  <button class="iconbtn" id="themeBtn" aria-label="Cambiar tema claro u oscuro">◐</button>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="inicio"><span class="ic">🏠</span>Inicio</button>
+  <button data-tab="situacion"><span class="ic">📸</span>Situación</button>
+  <button data-tab="semana"><span class="ic">🗓️</span>Semana</button>
+  <button data-tab="deudas"><span class="ic">💳</span>Deudas</button>
+  <button data-tab="mas"><span class="ic">☰</span>Más</button>
+</nav>
+<div class="toast" id="toast" hidden></div>
+<dialog id="dlg"><div class="in" id="dlgBody"></div></dialog>
+
+<script>
+"use strict";
+/* ---------- Datos: todo se guarda en este teléfono (localStorage). Nada sale del dispositivo. ---------- */
+const KEY = "kse27-v1";
+const SITUACION = [
+  ["ingresos","Ingresos netos del hogar","in"],
+  ["vivienda","Vivienda / arriendo / hipoteca","nec"],
+  ["alimentacion","Alimentación y productos básicos","nec"],
+  ["servicios","Servicios básicos y conectividad","nec"],
+  ["transporte","Transporte","nec"],
+  ["salud","Salud y medicamentos","nec"],
+  ["educacion","Educación y cuidado","nec"],
+  ["cuotas","Cuotas mínimas de deudas","deu"],
+  ["otrosnec","Otros gastos necesarios","nec"],
+  ["noesenciales","Gastos no esenciales","noe"]
+];
+const SEMANA = [
+  ["alimentacion","Alimentación"],["transporte","Transporte"],["vivienda","Vivienda / servicios"],
+  ["salud","Salud / cuidado"],["deudas","Deudas / compromisos"],["otros","Otros necesarios"],
+  ["gustos","Gustos / extras"],["ahorro","Ahorro o reserva, si es posible"]
+];
+const CIERRE = [
+  ["q1","¿En qué categoría gasté más de lo previsto?"],
+  ["q2","¿Qué gasto puedo reducir sin afectar una necesidad importante?"],
+  ["q3","¿Qué pago debo preparar para la próxima semana?"],
+  ["q4","¿Qué aprendí de mis hábitos?"]
+];
+const AUDIT_BASE = ["Suscripciones / aplicaciones","Comisiones bancarias","Teléfono / internet","Entregas / transporte","Compras pequeñas frecuentes","Otros"];
+const ACCIONES = ["","Cancelar","Negociar","Reemplazar","Mantener"];
+const FILTRO = [
+  ["problema","¿Qué problema concreto resuelvo?"],
+  ["quien","¿Quién tiene ese problema y puede pagar?"],
+  ["solucion","¿Qué solución puedo entregar en 48 horas?"],
+  ["costo","¿Cuánto cuesta entregarla?"],
+  ["margen","¿Cuánto queda después de costos?"],
+  ["conversaciones","¿Cómo consigo 10 conversaciones con posibles compradores?"],
+  ["evidencia","¿Qué evidencia tengo de que pagarían?"]
+];
+const PLAN7 = [
+  "Anotar ingresos, gastos y pagos próximos.",
+  "Revisar movimientos y detectar tres gastos ajustables.",
+  "Ordenar deudas, fechas y condiciones verificadas.",
+  "Elegir una oportunidad de ingreso sin comprar inventario.",
+  "Hablar con 10 posibles clientes y registrar respuestas reales.",
+  "Calcular costos, margen y tiempo de entrega.",
+  "Revisar resultados y decidir: continuar, ajustar o descartar."
+];
+const PLAN_LINK = ["situacion","auditoria","deudas","ingresos","ingresos","ingresos","decisiones"];
+const DECISIONES = [
+  ["aprendi","Esta semana aprendí"],["gasto","El gasto que voy a revisar"],["pago","El pago que debo preparar"],
+  ["oportunidad","La oportunidad de ingreso que voy a probar"],["evidencia","La evidencia que obtuve (conversaciones, cotizaciones, pagos)"],
+  ["siguiente","Mi siguiente paso"]
+];
+const PROMPTS = [
+  ["Para ordenar el presupuesto","Actúa como orientador de presupuesto familiar. Estos son mis ingresos y gastos: [categorías y valores]. Clasifícalos, calcula cuánto queda y señala tres ajustes posibles sin afectar alimentación, vivienda, salud ni transporte necesario. No inventes datos y explícame los cálculos.", true],
+  ["Para comparar opciones de deuda","Ayúdame a comparar estas dos propuestas de pago. Para cada una calcula total pagado, plazo, cuota y costos adicionales usando únicamente los datos que te doy. Señala qué información falta y qué debo confirmar por escrito."],
+  ["Para probar una idea de ingreso","Tengo esta habilidad: [describir]. Puedo dedicar [horas] y no quiero comprar inventario ni pagar publicidad al inicio. Propón tres servicios pequeños que pueda probar con clientes reales. Indica cliente, problema, entrega, costos que debo verificar y una prueba de demanda. No prometas ingresos."],
+  ["Para escribir una oferta clara","Redacta tres versiones de una oferta honesta para [cliente] que necesita [problema]. Precio: [valor]. Incluye qué recibe, cuándo lo recibe y qué no está incluido. Evita promesas exageradas y presión para comprar."]
+];
+
+const uid = () => Math.random().toString(36).slice(2, 9);
+function mondayOf(d){ const x = new Date(d); x.setHours(0,0,0,0); const w = (x.getDay()+6)%7; x.setDate(x.getDate()-w); return x.toISOString().slice(0,10); }
+function fresh(){
+  return {
+    v:1, creado:new Date().toISOString(),
+    situacion:{}, semana:{inicio:mondayOf(new Date()), filas:{}, cierre:{}}, historial:[],
+    deudas:[], gestion:{texto:"",fecha:""}, orden:"fecha",
+    auditoria:AUDIT_BASE.map(n=>({id:uid(),nombre:n,monto:"",uso:"",accion:""})),
+    ingreso:{filtro:{}, oferta:{cliente:"",problema:"",solucion:"",precio:""}, charlas:[]},
+    plan:{dias:[false,false,false,false,false,false,false], ciclo:1, compromiso:{accion:"",fecha:"",medida:""}},
+    decisiones:{}, espera:[], tema:""
+  };
+}
+let S;
+try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)||"null")||{}); } catch(e){ S = fresh(); }
+let saveT;
+function save(){ clearTimeout(saveT); saveT = setTimeout(()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast("No se pudo guardar: memoria llena"); } }, 250); }
+function getPath(p){ return p.split(".").reduce((o,k)=>o==null?o:o[k], S); }
+function setPath(p,v){ const ks=p.split("."); let o=S; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null) o[ks[i]]={}; o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
+
+/* ---------- Números y formato ---------- */
+function num(v){ if(v==null||v==="") return 0; const s=String(v).replace(/[^\d,.\-]/g,""); let t=s;
+  if(s.includes(",")&&s.includes(".")) t = s.lastIndexOf(",")>s.lastIndexOf(".") ? s.replace(/\./g,"").replace(",",".") : s.replace(/,/g,"");
+  else if(s.includes(",")) t = /,\d{3}$/.test(s)&&!/,\d{1,2}$/.test(s) ? s.replace(/,/g,"") : s.replace(",",".");
+  const n=parseFloat(t); return isFinite(n)?n:0; }
+const fmt = new Intl.NumberFormat("es-EC",{style:"currency",currency:"USD",minimumFractionDigits:2,maximumFractionDigits:2});
+function money(n){ n=Math.round((n||0)*100)/100; const t=fmt.format(Math.abs(n)).replace("US$","$").replace(/\s/g,""); return (n<0?"−":"")+t; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function sign(n){ return n<0?"neg":(n>0?"pos":""); }
+
+/* ---------- Cálculos ---------- */
+function calcSituacion(){
+  const v = k => num(S.situacion[k]&&S.situacion[k].v);
+  const ingresos = v("ingresos");
+  let nec=0, deu=v("cuotas"), noe=v("noesenciales");
+  SITUACION.forEach(([k,,t])=>{ if(t==="nec") nec+=v(k); });
+  const disponible = ingresos - nec - deu;
+  return {ingresos, nec, deu, noe, disponible, final: disponible - noe, lleno: SITUACION.some(([k])=>S.situacion[k]&&S.situacion[k].v!==""&&S.situacion[k].v!=null)};
+}
+function calcSemana(){
+  let p=0,r=0; SEMANA.forEach(([k])=>{ const f=S.semana.filas[k]||{}; p+=num(f.p); r+=num(f.r); });
+  return {p,r,d:p-r};
+}
+function calcDeudas(){
+  let saldo=0,cuota=0; S.deudas.forEach(d=>{ saldo+=num(d.saldo); cuota+=num(d.cuota); });
+  return {saldo,cuota,n:S.deudas.length};
+}
+function diasHasta(dia){ // día del mes 1-31 → días hasta el próximo vencimiento
+  const d = parseInt(dia,10); if(!d||d<1||d>31) return null;
+  const hoy=new Date(); hoy.setHours(0,0,0,0);
+  const fin=(y,m)=>new Date(y,m+1,0).getDate();
+  let t=new Date(hoy.getFullYear(),hoy.getMonth(),Math.min(d,fin(hoy.getFullYear(),hoy.getMonth())));
+  if(t<hoy) t=new Date(hoy.getFullYear(),hoy.getMonth()+1,Math.min(d,fin(hoy.getFullYear(),hoy.getMonth()+1)));
+  return Math.round((t-hoy)/864e5);
+}
+function proximaDeuda(){
+  let best=null; S.deudas.forEach(d=>{ const n=diasHasta(d.dia); if(n!=null&&(!best||n<best.n)) best={d,n}; }); return best;
+}
+function ahorroAuditoria(){ return S.auditoria.filter(a=>a.accion==="Cancelar").reduce((s,a)=>s+num(a.monto),0); }
+function cuandoTxt(n){ return n===0?"hoy":n===1?"mañana":`en ${n} días`; }
+
+/* ---------- UI ---------- */
+const view = document.getElementById("view");
+let tab = "inicio";
+function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.hidden=false; clearTimeout(el._t); el._t=setTimeout(()=>el.hidden=true,2200); }
+function moneyInput(path,ph){ const v=getPath(path); return `<input class="money" inputmode="decimal" placeholder="${ph||"0,00"}" data-k="${path}" value="${esc(v)}">`; }
+function textInput(path,ph,cls){ return `<input ${cls?`class="${cls}"`:""} placeholder="${esc(ph||"")}" data-k="${path}" value="${esc(getPath(path))}">`; }
+function textArea(path,ph){ return `<textarea placeholder="${esc(ph||"")}" data-k="${path}">${esc(getPath(path))}</textarea>`; }
+function back(){ return `<button class="back" data-go="mas">‹ Más</button>`; }
+
+const V = {};
+V.inicio = () => {
+  const s=calcSituacion(), w=calcSemana(), d=calcDeudas(), nx=proximaDeuda();
+  const hechos=S.plan.dias.filter(Boolean).length, ah=ahorroAuditoria();
+  const espera=S.espera.filter(e=>!e.decision);
+  const listas=espera.filter(e=>Date.now()-e.t>=864e5).length;
+  let estado="";
+  if(!s.lleno) estado=`<div class="note"><b>Empieza aquí:</b> reserva 30 a 45 minutos para tu diagnóstico. Después, 15 minutos cada semana. Usa cifras reales; si no conoces un dato, escribe “por confirmar” en las notas.<div style="margin-top:10px"><button class="btn" data-go="situacion">Completar mi situación</button></div></div>`;
+  else if(s.disponible<0) estado=`<div class="note" style="background:var(--bad-bg);border-color:transparent"><b style="color:var(--bad)">Tu disponible es negativo.</b> Es una señal para priorizar necesidades básicas y buscar opciones de apoyo o renegociación segura directamente con tus acreedores.</div>`;
+  return `
+  <h2>Hola 👋</h2><p class="lead">Tu resumen. Todo se guarda solo en este teléfono.</p>
+  ${estado}
+  <div class="kpis">
+    <div class="kpi big"><div class="l">Disponible estimado al mes</div><div class="v ${sign(s.disponible)}">${money(s.disponible)}</div>
+      <div class="small muted">Ingresos ${money(s.ingresos)} − necesarios ${money(s.nec)} − cuotas ${money(s.deu)}${s.noe?` · tras no esenciales: <b class="${sign(s.final)}">${money(s.final)}</b>`:""}</div></div>
+    <div class="kpi" data-go="semana" style="cursor:pointer"><div class="l">Semana: presupuesto vs. real</div><div class="v ${sign(w.d)}">${money(w.d)}</div><div class="small muted">${money(w.r)} de ${money(w.p)}</div></div>
+    <div class="kpi" data-go="deudas" style="cursor:pointer"><div class="l">Deudas (${d.n})</div><div class="v">${money(d.saldo)}</div><div class="small muted">${nx?`Próximo pago ${cuandoTxt(nx.n)}: ${esc(nx.d.acreedor||"sin nombre")}`:"Cuotas "+money(d.cuota)+"/mes"}</div></div>
+    <div class="kpi" data-go="plan" style="cursor:pointer"><div class="l">Plan de 7 días · ciclo ${S.plan.ciclo}</div><div class="v">${hechos}/7</div><div class="bar"><i style="width:${hechos/7*100}%"></i></div></div>
+    <div class="kpi" data-go="auditoria" style="cursor:pointer"><div class="l">Ahorro al cancelar gastos</div><div class="v pos">${money(ah)}</div><div class="small muted">al mes, según tu auditoría</div></div>
+  </div>
+  <div class="card">
+    <h3>⏳ Tu regla de las 24 horas</h3>
+    <p class="small" style="margin:0 0 8px">Antes de comprar algo no esencial, espera 24 horas y pregúntate: ¿lo necesito ahora?, ¿qué pasa si no lo compro?, ¿hay una alternativa más económica?, ¿afecta comida, vivienda, salud, transporte o pagos prioritarios?</p>
+    <button class="btn block" data-go="espera">Anotar algo que quiero comprar${espera.length?` · ${espera.length} en espera${listas?`, ${listas} listo${listas>1?"s":""} para decidir`:""}`:""}</button>
+  </div>
+  ${S.plan.compromiso.accion?`<div class="card"><h3>🎯 Mi compromiso esta semana</h3><div>${esc(S.plan.compromiso.accion)}</div>${S.plan.compromiso.fecha?`<div class="small muted">${esc(S.plan.compromiso.fecha.replace("T"," "))}</div>`:""}</div>`:""}
+  <p class="small muted" style="text-align:center">Material educativo. No garantiza ingresos ni elimina deudas.</p>`;
+};
+
+V.situacion = () => `
+  <h2>1. Fotografía de tu situación</h2>
+  <p class="lead">Datos mensuales de tu hogar. Si no conoces un valor, escribe “por confirmar” en la nota.</p>
+  <div class="card">
+  ${SITUACION.map(([k,l,t])=>`<div class="row" style="flex-wrap:wrap">
+      <label>${l}${t==="in"?' <span class="pill ok">ingreso</span>':t==="noe"?' <span class="pill">no esencial</span>':""}</label>
+      ${moneyInput(`situacion.${k}.v`)}
+      <input placeholder="Nota" data-k="situacion.${k}.n" value="${esc(getPath(`situacion.${k}.n`))}" style="flex-basis:100%;font-size:13px;padding:6px 9px">
+    </div>`).join("")}
+  </div>
+  <div class="note"><b>Disponible estimado:</b> ingresos netos menos gastos necesarios y pagos mínimos.
+    <div style="font-size:28px;font-weight:700;margin-top:4px" data-out="disp"></div>
+    <div class="small" data-out="dispfinal"></div>
+    <div class="small" style="margin-top:6px">Si el resultado es negativo, es una señal para priorizar y buscar opciones de apoyo o renegociación segura.</div></div>`;
+
+V.semana = () => {
+  const hist=S.historial.slice(-6).reverse();
+  return `
+  <h2>2. Presupuesto semanal</h2>
+  <p class="lead">Asigna cada dólar antes de gastarlo. Al final de la semana compara con lo que realmente ocurrió.</p>
+  <div class="card">
+    <div class="field"><span>Semana que empieza el</span><input type="date" data-k="semana.inicio" value="${esc(S.semana.inicio)}"></div>
+    <table class="t"><thead><tr><th>Categoría</th><th class="num">Presup.</th><th class="num">Real</th><th class="num">Dif.</th></tr></thead>
+    <tbody>${SEMANA.map(([k,l])=>`<tr><td>${l}</td>
+      <td><input inputmode="decimal" placeholder="0" data-k="semana.filas.${k}.p" value="${esc(getPath(`semana.filas.${k}.p`))}"></td>
+      <td><input inputmode="decimal" placeholder="0" data-k="semana.filas.${k}.r" value="${esc(getPath(`semana.filas.${k}.r`))}"></td>
+      <td class="num" data-out="dif.${k}"></td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>TOTAL</td><td class="num" data-out="tp"></td><td class="num" data-out="tr"></td><td class="num" data-out="td"></td></tr></tfoot></table>
+    <p class="small muted" style="margin:8px 0 0">Diferencia = presupuesto − real. En rojo, gastaste más de lo previsto.</p>
+  </div>
+  <div class="card"><h3>Cierre de semana</h3>
+    ${CIERRE.map(([k,q])=>`<div class="field"><span>${q}</span>${textArea(`semana.cierre.${k}`)}</div>`).join("")}
+    <button class="btn block" data-act="cerrarSemana">Guardar semana y empezar una nueva</button>
+    <p class="small muted" style="margin:8px 0 0">Se guarda en tu historial y la nueva semana conserva tu presupuesto, con lo real en cero.</p>
+  </div>
+  ${hist.length?`<div class="card"><h3>Semanas anteriores</h3><table class="t"><thead><tr><th>Semana</th><th class="num">Presup.</th><th class="num">Real</th><th class="num">Dif.</th></tr></thead><tbody>
+    ${hist.map(h=>`<tr><td>${esc(h.inicio)}</td><td class="num">${money(h.p)}</td><td class="num">${money(h.r)}</td><td class="num ${sign(h.p-h.r)}">${money(h.p-h.r)}</td></tr>`).join("")}</tbody></table></div>`:""}`;
+};
+
+V.deudas = () => {
+  const d=calcDeudas();
+  const ord=[...S.deudas.keys()].sort((a,b)=>{
+    const A=S.deudas[a],B=S.deudas[b];
+    if(S.orden==="tasa") return num(B.tasa)-num(A.tasa);
+    if(S.orden==="saldo") return num(A.saldo)-num(B.saldo);
+    const x=diasHasta(A.dia), y=diasHasta(B.dia); return (x==null?99:x)-(y==null?99:y);
+  });
+  return `
+  <h2>3. Mapa de deudas</h2>
+  <p class="lead">Anota cada deuda por separado. Confirma saldo, tasa, cuota, fecha de pago, cargos y consecuencias de atraso en el contrato o estado de cuenta.</p>
+  <div class="kpis"><div class="kpi"><div class="l">Saldo total</div><div class="v">${money(d.saldo)}</div></div><div class="kpi"><div class="l">Cuotas mínimas / mes</div><div class="v">${money(d.cuota)}</div></div></div>
+  ${S.deudas.length>1?`<div class="seg" style="margin-bottom:10px">${[["fecha","Por fecha"],["tasa","Mayor tasa"],["saldo","Menor saldo"]].map(([k,l])=>`<button class="${S.orden===k?"on":""}" data-orden="${k}">${l}</button>`).join("")}</div>`:""}
+  ${ord.map(i=>{ const x=S.deudas[i], n=diasHasta(x.dia); return `<div class="item">
+    <div class="head">${textInput(`deudas.${i}.acreedor`,"¿A quién debo?")}<button class="del" data-del="deudas.${i}" aria-label="Eliminar deuda">✕</button></div>
+    <div class="grid2">
+      <div class="field"><span>Saldo ($)</span><input inputmode="decimal" placeholder="0,00" data-k="deudas.${i}.saldo" value="${esc(x.saldo)}"></div>
+      <div class="field"><span>Cuota mínima ($)</span><input inputmode="decimal" placeholder="0,00" data-k="deudas.${i}.cuota" value="${esc(x.cuota)}"></div>
+      <div class="field"><span>Tasa / costo (% anual)</span><input inputmode="decimal" placeholder="Ej. 16,5" data-k="deudas.${i}.tasa" value="${esc(x.tasa)}"></div>
+      <div class="field"><span>Día de pago (1–31)</span><input inputmode="numeric" placeholder="Ej. 15" data-k="deudas.${i}.dia" value="${esc(x.dia)}"></div>
+    </div>
+    <input placeholder="Notas: cargos, consecuencias de atraso…" data-k="deudas.${i}.notas" value="${esc(x.notas)}" style="font-size:14px">
+    ${n!=null?`<div style="margin-top:8px"><span class="pill ${n<=3?"bad":n<=7?"warn":""}">Pago ${cuandoTxt(n)}</span></div>`:""}
+  </div>`;}).join("")||`<div class="empty">Aún no anotas deudas.</div>`}
+  <button class="btn block ghost" data-act="addDeuda" style="margin-bottom:12px">＋ Agregar deuda</button>
+  <div class="card"><h3>Antes de aceptar una renegociación</h3><ul class="tips">
+    <li>Pide por escrito el costo total, nueva cuota, plazo, tasa y cargos.</li>
+    <li>Compara cuánto pagarías en total, no solo si baja la cuota.</li>
+    <li>No entregues claves, códigos ni datos bancarios a intermediarios.</li>
+    <li>Desconfía de quien garantice borrar deudas o mejorar tu historial a cambio de un pago anticipado.</li>
+    <li>Si no puedes cubrir necesidades básicas y deudas, contacta directamente al acreedor y busca orientación confiable.</li></ul>
+    <button class="btn ghost block" data-go="comparar" style="margin-top:10px">Comparar dos propuestas de pago</button></div>
+  <div class="card"><h3>Mi siguiente llamada o gestión</h3>
+    <div class="field">${textInput("gestion.texto","Ej. Llamar al banco para pedir el costo total por escrito")}</div>
+    <div class="field"><span>Fecha</span><input type="date" data-k="gestion.fecha" value="${esc(S.gestion.fecha)}"></div></div>`;
+};
+
+V.comparar = () => {
+  const c=S.comparar||(S.comparar={a:{cuota:"",plazo:"",extra:""},b:{cuota:"",plazo:"",extra:""}});
+  return `<button class="back" data-go="deudas">‹ Deudas</button>
+  <h2>Comparar propuestas de pago</h2>
+  <p class="lead">Usa solo los datos que te dieron por escrito. Lo importante es cuánto pagas en total, no solo la cuota.</p>
+  ${["a","b"].map((k,i)=>`<div class="card"><h3>Propuesta ${i?"B":"A"}</h3><div class="grid2">
+    <div class="field"><span>Cuota ($)</span><input inputmode="decimal" data-k="comparar.${k}.cuota" value="${esc(c[k].cuota)}"></div>
+    <div class="field"><span>Nº de cuotas</span><input inputmode="numeric" data-k="comparar.${k}.plazo" value="${esc(c[k].plazo)}"></div></div>
+    <div class="field"><span>Cargos adicionales ($): seguros, comisiones, entrada…</span><input inputmode="decimal" data-k="comparar.${k}.extra" value="${esc(c[k].extra)}"></div>
+    <div>Total a pagar: <b style="font-size:20px" data-out="tot.${k}"></b></div></div>`).join("")}
+  <div class="note" data-out="cmp"></div>`;
+};
+
+V.auditoria = () => `${back()}
+  <h2>4. Auditoría de gastos en 30 minutos</h2>
+  <p class="lead">Revisa los movimientos de los últimos 30 días. Decide si conviene cancelar, negociar, reemplazar o mantener cada gasto recurrente.</p>
+  ${S.auditoria.map((a,i)=>`<div class="item">
+    <div class="head">${textInput(`auditoria.${i}.nombre`,"Gasto recurrente")}<button class="del" data-del="auditoria.${i}" aria-label="Eliminar">✕</button></div>
+    <div class="grid2">
+      <div class="field"><span>Monto mensual ($)</span><input inputmode="decimal" placeholder="0,00" data-k="auditoria.${i}.monto" value="${esc(a.monto)}"></div>
+      <div class="field"><span>¿Lo uso?</span><select data-k="auditoria.${i}.uso">${["","Sí","Poco","No"].map(o=>`<option ${a.uso===o?"selected":""} value="${o}">${o||"—"}</option>`).join("")}</select></div></div>
+    <div class="field" style="margin:0"><span>Acción</span><select data-k="auditoria.${i}.accion">${ACCIONES.map(o=>`<option ${a.accion===o?"selected":""} value="${o}">${o||"Por decidir"}</option>`).join("")}</select></div>
+  </div>`).join("")}
+  <button class="btn ghost block" data-act="addAudit" style="margin-bottom:12px">＋ Agregar gasto</button>
+  <div class="note"><b>Ahorro posible al cancelar:</b> <span data-out="ahorro" style="font-weight:700"></span> al mes · <span data-out="ahorroA"></span> al año</div>
+  <div class="card"><h3>Criterios para decidir</h3><ul class="tips">
+    <li><b>Cancelar:</b> ya no lo uso y no hay penalidad relevante.</li>
+    <li><b>Negociar:</b> consultar si existe un plan más económico.</li>
+    <li><b>Reemplazar:</b> buscar una alternativa segura y más barata.</li>
+    <li><b>Mantener:</b> es necesario o el ahorro no compensa el cambio.</li></ul></div>
+  <div class="note">No recortes automáticamente alimentación, medicamentos, seguros esenciales o transporte necesario para trabajar. La meta es reducir desperdicio, no poner en riesgo tu bienestar.</div>`;
+
+V.ingresos = () => {
+  const ch=S.ingreso.charlas, compran=ch.filter(c=>c.estado==="compraria").length, pagaron=ch.filter(c=>c.estado==="pago").length;
+  const o=S.ingreso.oferta;
+  return `${back()}
+  <h2>5. Plan realista de ingresos</h2>
+  <p class="lead">No existe una fórmula que garantice ingresos rápidos. Antes de comprar materiales, pagar publicidad o tomar un préstamo, prueba si alguien está dispuesto a pagar por tu oferta.</p>
+  <div class="card"><h3>Filtro de una oportunidad</h3>
+    ${FILTRO.map(([k,q])=>`<div class="field"><span>${q}</span>${textArea(`ingreso.filtro.${k}`)}</div>`).join("")}</div>
+  <div class="card"><h3>1. Escribe tu oferta</h3>
+    <div class="grid2">
+      <div class="field"><span>Cliente</span>${textInput("ingreso.oferta.cliente","Ej. dueños de tiendas")}</div>
+      <div class="field"><span>Problema</span>${textInput("ingreso.oferta.problema","Ej. no tienen fotos")}</div>
+      <div class="field"><span>Solución</span>${textInput("ingreso.oferta.solucion","Ej. 10 fotos editadas")}</div>
+      <div class="field"><span>Precio</span>${textInput("ingreso.oferta.precio","Ej. $25")}</div></div>
+    <div class="prompt" data-out="oferta"></div>
+    <button class="btn ghost small" data-act="copyOferta">Copiar oferta</button></div>
+  <div class="card"><h3>2–4. Muéstrala a 10 personas</h3>
+    <p class="small" style="margin:0 0 8px">Pregunta qué cambiarían y si comprarían a ese precio. Un “me interesa” no es una venta: la oferta está validada cuando alguien paga o deja un anticipo bajo condiciones transparentes.</p>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px">
+      <div class="kpi"><div class="l">Conversaciones</div><div class="v">${ch.length}/10</div></div>
+      <div class="kpi"><div class="l">Comprarían</div><div class="v">${compran}</div></div>
+      <div class="kpi"><div class="l">Pagaron</div><div class="v ${pagaron?"pos":""}">${pagaron}</div></div></div>
+    <div class="bar" style="margin-bottom:10px"><i style="width:${Math.min(ch.length,10)*10}%"></i></div>
+    ${ch.map((c,i)=>`<div class="item"><div class="head">${textInput(`ingreso.charlas.${i}.quien`,"¿Con quién hablé?")}<button class="del" data-del="ingreso.charlas.${i}" aria-label="Eliminar">✕</button></div>
+      <div class="field"><select data-k="ingreso.charlas.${i}.estado" data-rerender>${[["","Resultado…"],["no","No le interesa"],["interes","“Me interesa” (no es venta)"],["compraria","Compraría a ese precio"],["pago","Pagó o dejó anticipo ✅"]].map(([v,l])=>`<option value="${v}" ${c.estado===v?"selected":""}>${l}</option>`).join("")}</select></div>
+      ${textInput(`ingreso.charlas.${i}.cambio`,"¿Qué cambiaría?")}</div>`).join("")}
+    <button class="btn ghost block" data-act="addCharla">＋ Registrar conversación</button>
+    ${pagaron?`<div class="note" style="margin:10px 0 0"><b>¡Oferta validada!</b> 5. Calcula margen y tiempo de entrega antes de aceptar más pedidos.</div>`:""}</div>`;
+};
+
+V.plan = () => {
+  const c=S.plan.compromiso;
+  return `${back()}
+  <h2>6. Plan de acción de 7 días</h2>
+  <p class="lead">Un paso medible por día. Repite el ciclo durante el mes. Toca la flecha para ir a la hoja de ese paso.</p>
+  <div class="card">
+    ${PLAN7.map((t,i)=>`<div class="check ${S.plan.dias[i]?"done":""}"><input type="checkbox" data-dia="${i}" ${S.plan.dias[i]?"checked":""} aria-label="Día ${i+1} hecho"><div class="d">Día ${i+1}</div><span style="flex:1" data-dia-t="${i}">${t}</span><button class="del" data-go="${PLAN_LINK[i]}" aria-label="Ir a la hoja">›</button></div>`).join("")}
+    <button class="btn ghost block" data-act="nuevoCiclo" style="margin-top:10px">Empezar ciclo ${S.plan.ciclo+1}</button></div>
+  <div class="card"><h3>Mi compromiso para esta semana</h3>
+    <div class="field"><span>Acción concreta</span>${textInput("plan.compromiso.accion")}</div>
+    <div class="field"><span>Fecha y hora</span><input type="datetime-local" data-k="plan.compromiso.fecha" value="${esc(c.fecha)}"></div>
+    <div class="field"><span>Cómo sabré que avancé</span>${textInput("plan.compromiso.medida")}</div>
+    ${c.accion&&c.fecha?`<button class="btn ghost small" data-act="ics">📅 Agregar a mi calendario</button>`:""}</div>`;
+};
+
+V.prompts = () => {
+  const s=calcSituacion();
+  return `${back()}
+  <h2>7. Prompts de IA</h2>
+  <p class="lead">Copia estos textos en tu asistente de IA. No compartas números de cuenta, contraseñas, cédula, direcciones ni información privada. Puedes usar valores aproximados.</p>
+  ${PROMPTS.map(([t,p,auto],i)=>`<div class="card"><h3>${t}</h3><div class="prompt" id="pr${i}">${esc(p)}</div>
+    <div class="btns"><button class="btn small" data-copy="${i}">Copiar</button>${auto&&s.lleno?`<button class="btn ghost small" data-copy="${i}" data-fill="1">Copiar con mis cifras</button>`:""}</div></div>`).join("")}`;
+};
+
+V.decisiones = () => `${back()}
+  <h2>8. Tu hoja de decisiones</h2>
+  <p class="lead">Complétala al final de cada semana. La idea es decidir con información, no desde la culpa o el apuro.</p>
+  <div class="card">${DECISIONES.map(([k,q])=>`<div class="field"><span>${q}</span>${textArea(`decisiones.${k}`)}</div>`).join("")}</div>
+  <div class="note"><b>Recordatorio importante.</b> Un presupuesto no crea dinero por sí solo, y esta guía no sustituye asesoría financiera, legal o tributaria individual. Si enfrentas una emergencia, prioriza necesidades básicas, comunícate directamente con las entidades involucradas y verifica la información antes de decidir. Evita ofertas de dinero fácil, inversiones garantizadas o créditos que no puedas pagar.</div>`;
+
+V.espera = () => {
+  const act=S.espera.filter(e=>!e.decision), dec=S.espera.filter(e=>e.decision).slice(-10).reverse();
+  const evitado=S.espera.filter(e=>e.decision==="no").reduce((s,e)=>s+num(e.monto),0);
+  return `<button class="back" data-go="inicio">‹ Inicio</button>
+  <h2>Lista de espera de 24 horas</h2>
+  <p class="lead">Anota lo que quieres comprar. Pasadas 24 horas, decide con calma.</p>
+  <div class="card"><div class="grid2"><div class="field"><span>¿Qué quiero comprar?</span><input id="eCosa"></div><div class="field"><span>Precio ($)</span><input id="eMonto" inputmode="decimal"></div></div>
+    <button class="btn block" data-act="addEspera">Empezar a esperar 24 h</button></div>
+  ${act.map(e=>{ const h=Math.max(0,24-(Date.now()-e.t)/36e5), ok=h<=0; return `<div class="item"><div class="head"><b style="flex:1">${esc(e.cosa)}</b><span>${money(num(e.monto))}</span></div>
+    ${ok?`<p class="small" style="margin:0 0 8px">Ya pasaron 24 h. ¿Lo necesito ahora? ¿Qué pasa si no lo compro? ¿Hay una alternativa más económica? ¿Afecta pagos prioritarios?</p>
+      <div class="btns"><button class="btn small" data-esp="${e.id}" data-v="no">No lo compro</button><button class="btn ghost small" data-esp="${e.id}" data-v="si">Sí lo compro</button></div>`
+    :`<span class="pill warn">Faltan ${h>=1?Math.ceil(h)+" h":"menos de 1 h"}</span>`}</div>`;}).join("")}
+  ${evitado?`<div class="note"><b>Gasto evitado gracias a esperar:</b> ${money(evitado)}</div>`:""}
+  ${dec.length?`<div class="card"><h3>Decisiones recientes</h3>${dec.map(e=>`<div class="row"><label>${esc(e.cosa)}</label><span class="pill ${e.decision==="no"?"ok":""}">${e.decision==="no"?"No compré":"Compré"}</span></div>`).join("")}</div>`:""}`;
+};
+
+V.mas = () => `
+  <h2>Más hojas</h2><p class="lead">Las 8 hojas del kit, más tus herramientas.</p>
+  <div class="card menu">
+    <a href="#" data-go="auditoria"><span class="ic">🔍</span>4. Auditoría de gastos<span class="go">›</span></a>
+    <a href="#" data-go="ingresos"><span class="ic">💡</span>5. Plan realista de ingresos<span class="go">›</span></a>
+    <a href="#" data-go="plan"><span class="ic">✅</span>6. Plan de acción de 7 días<span class="go">›</span></a>
+    <a href="#" data-go="prompts"><span class="ic">🤖</span>7. Prompts de IA<span class="go">›</span></a>
+    <a href="#" data-go="decisiones"><span class="ic">🧠</span>8. Hoja de decisiones<span class="go">›</span></a>
+    <a href="#" data-go="espera"><span class="ic">⏳</span>Lista de espera de 24 h<span class="go">›</span></a>
+    <a href="#" data-go="ajustes"><span class="ic">⚙️</span>Respaldo y ajustes<span class="go">›</span></a>
+  </div>
+  <div class="card pro"><span class="pill tag">Próximamente</span><h3>Kit Pro</h3>
+    <ul class="tips small"><li>Respaldo en la nube y uso en varios teléfonos</li><li>Recordatorios de pagos y del cierre semanal</li><li>Informe mensual en PDF</li><li>Asistente de IA dentro de la app, con tus cifras</li></ul>
+    <p class="small muted" style="margin:6px 0 0">Todo lo que ves hoy seguirá siendo gratis.</p></div>`;
+
+V.ajustes = () => `${back()}
+  <h2>Respaldo y ajustes</h2>
+  <p class="lead">Tus datos viven solo en este teléfono. Si borras los datos del navegador o cambias de teléfono, se pierden: guarda un respaldo de vez en cuando.</p>
+  <div class="card"><h3>Respaldo</h3><div class="btns">
+    <button class="btn" data-act="exportar">Descargar respaldo</button>
+    <button class="btn ghost" data-act="importar">Restaurar respaldo</button></div>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden></div>
+  <div class="card" id="instalar"><h3>Instalar en tu teléfono</h3>
+    <p class="small" style="margin:0 0 8px"><b>iPhone:</b> abre esta página en Safari, toca <b>Compartir</b> (□↑) y luego <b>Agregar a pantalla de inicio</b>.<br><b>Android:</b> en Chrome, toca el menú ⋮ y luego <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</p>
+    <button class="btn" data-act="instalar" id="instBtn" hidden>Instalar ahora</button></div>
+  <div class="card"><h3>Empezar de cero</h3><p class="small" style="margin:0 0 8px">Borra todas tus cifras y notas de este teléfono.</p><button class="btn danger" data-act="reset">Borrar todo</button></div>
+  <p class="small muted">Kit de Supervivencia Económica 2027 · Material educativo de uso personal. No sustituye asesoría financiera, legal o tributaria.</p>`;
+
+/* ---------- Valores calculados en vivo (sin redibujar, así el teclado no se cierra) ---------- */
+function out(k,html,cls){ document.querySelectorAll(`[data-out="${k}"]`).forEach(el=>{ el.innerHTML=html; if(cls!==undefined) el.className=(el.className.replace(/\b(pos|neg)\b/g,"")+" "+cls).trim(); }); }
+function refresh(){
+  if(tab==="situacion"){ const s=calcSituacion(); out("disp",money(s.disponible),sign(s.disponible)); out("dispfinal",s.noe?`Después de gastos no esenciales: <b>${money(s.final)}</b>`:""); }
+  if(tab==="semana"){ SEMANA.forEach(([k])=>{ const f=S.semana.filas[k]||{}; const has=f.p||f.r; const d=num(f.p)-num(f.r); out("dif."+k,has?money(d):"",sign(d)); });
+    const w=calcSemana(); out("tp",money(w.p)); out("tr",money(w.r)); out("td",money(w.d),sign(w.d)); }
+  if(tab==="auditoria"){ const a=ahorroAuditoria(); out("ahorro",money(a)); out("ahorroA",money(a*12)); }
+  if(tab==="ingresos"){ const o=S.ingreso.oferta; out("oferta",esc(`Ayudo a ${o.cliente||"[cliente]"} a resolver ${o.problema||"[problema]"} mediante ${o.solucion||"[solución]"} por ${o.precio||"[precio]"}.`)); }
+  if(tab==="comparar"){ const c=S.comparar, t={}; ["a","b"].forEach(k=>{ t[k]=num(c[k].cuota)*num(c[k].plazo)+num(c[k].extra); out("tot."+k,money(t[k])); });
+    const ok=t.a&&t.b; let txt="Completa ambas propuestas para compararlas.";
+    if(ok){ const d=Math.abs(t.a-t.b); txt=d<0.005?"Ambas cuestan lo mismo en total.":`<b>Propuesta ${t.a<t.b?"A":"B"}</b> cuesta ${money(d)} menos en total.`;
+      const ca=num(c.a.cuota), cb=num(c.b.cuota); if(ca&&cb&&(ca<cb)!==(t.a<t.b)&&ca!==cb) txt+=` Ojo: la otra tiene la cuota más baja, pero terminas pagando más.`;
+      txt+=" Confirma por escrito tasa, cargos y consecuencias de atraso antes de decidir."; }
+    out("cmp",txt); }
+}
+
+function render(){
+  if(!V[tab]) tab="inicio";
+  view.innerHTML = V[tab]();
+  const main=["inicio","situacion","semana","deudas"].includes(tab)?tab:"mas";
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===main));
+  refresh();
+  if(tab==="ajustes"&&deferredPrompt) document.getElementById("instBtn").hidden=false;
+}
+function go(t){ tab=t; history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
+
+/* ---------- Eventos ---------- */
+document.getElementById("tabs").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) go(b.dataset.tab); });
+view.addEventListener("input",e=>{ const el=e.target, k=el.dataset.k; if(!k) return; setPath(k,el.value); save(); refresh(); });
+view.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.dia!=null){ S.plan.dias[+el.dataset.dia]=el.checked; save(); el.closest(".check").classList.toggle("done",el.checked); if(S.plan.dias.every(Boolean)) toast("¡Ciclo completo! Revisa y decide: continuar, ajustar o descartar."); return; }
+  if(el.dataset.rerender!=null){ const y=scrollY; render(); scrollTo(0,y); }
+});
+view.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-go],[data-act],[data-del],[data-orden],[data-copy],[data-esp]"); if(!t) return;
+  if(t.dataset.go){ e.preventDefault(); go(t.dataset.go); return; }
+  if(t.dataset.del){ const p=t.dataset.del.split("."), i=+p.pop(), arr=getPath(p.join("."));
+    const label=(arr[i].acreedor||arr[i].nombre||arr[i].quien||"este elemento");
+    if(!confirm(`¿Eliminar ${label}?`)) return; arr.splice(i,1); save(); const y=scrollY; render(); scrollTo(0,y); return; }
+  if(t.dataset.orden){ S.orden=t.dataset.orden; save(); render(); return; }
+  if(t.dataset.copy){ const i=+t.dataset.copy; let txt=PROMPTS[i][1];
+    if(t.dataset.fill){ txt=txt.replace("[categorías y valores]", SITUACION.filter(([k])=>S.situacion[k]&&S.situacion[k].v).map(([k,l])=>`${l}: ${money(num(S.situacion[k].v))}`).join("; ")); }
+    copy(txt); return; }
+  if(t.dataset.esp){ const it=S.espera.find(x=>x.id===t.dataset.esp); it.decision=t.dataset.v; save(); render(); toast(t.dataset.v==="no"?"Bien hecho: gasto evitado 💪":"Anotado"); return; }
+  const a=t.dataset.act, y=scrollY;
+  if(a==="addDeuda"){ S.deudas.push({id:uid(),acreedor:"",saldo:"",cuota:"",tasa:"",dia:"",notas:""}); save(); S.orden="fecha"; render(); scrollTo(0,y); const ins=view.querySelectorAll('[data-k$=".acreedor"]'); const last=[...ins].find(x=>!x.value); last&&last.focus(); }
+  if(a==="addAudit"){ S.auditoria.push({id:uid(),nombre:"",monto:"",uso:"",accion:""}); save(); render(); scrollTo(0,y); }
+  if(a==="addCharla"){ S.ingreso.charlas.push({id:uid(),quien:"",estado:"",cambio:""}); save(); render(); scrollTo(0,y); }
+  if(a==="copyOferta"){ const o=S.ingreso.oferta; copy(`Ayudo a ${o.cliente||"[cliente]"} a resolver ${o.problema||"[problema]"} mediante ${o.solucion||"[solución]"} por ${o.precio||"[precio]"}.`); }
+  if(a==="cerrarSemana"){ const w=calcSemana(); if(!w.p&&!w.r){ toast("Completa tu presupuesto primero"); return; }
+    S.historial.push({inicio:S.semana.inicio,p:w.p,r:w.r,filas:JSON.parse(JSON.stringify(S.semana.filas)),cierre:{...S.semana.cierre}});
+    const filas={}; SEMANA.forEach(([k])=>{ filas[k]={p:(S.semana.filas[k]||{}).p||"",r:""}; });
+    const nx=new Date(S.semana.inicio+"T00:00"); nx.setDate(nx.getDate()+7);
+    S.semana={inicio:nx.toISOString().slice(0,10),filas,cierre:{}}; save(); render(); toast("Semana guardada en tu historial"); }
+  if(a==="nuevoCiclo"){ if(!confirm("¿Desmarcar los 7 días y empezar un nuevo ciclo?")) return; S.plan.dias=S.plan.dias.map(()=>false); S.plan.ciclo++; save(); render(); }
+  if(a==="ics") ics();
+  if(a==="addEspera"){ const cosa=document.getElementById("eCosa").value.trim(); if(!cosa){ toast("Escribe qué quieres comprar"); return; }
+    S.espera.push({id:uid(),cosa,monto:document.getElementById("eMonto").value,t:Date.now(),decision:""}); save(); render(); toast("Te esperamos en 24 horas ⏳"); }
+  if(a==="exportar") exportar();
+  if(a==="importar"){ const f=document.getElementById("fileIn"); f.onchange=importar; f.click(); }
+  if(a==="reset"){ if(!confirm("¿Borrar todos tus datos de este teléfono? No se puede deshacer.")) return; const tema=S.tema; S=fresh(); S.tema=tema; localStorage.setItem(KEY,JSON.stringify(S)); go("inicio"); toast("Datos borrados"); }
+  if(a==="instalar"&&deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; t.hidden=true; }
+});
+
+async function copy(txt){ try{ await navigator.clipboard.writeText(txt); toast("Copiado ✔"); }catch(e){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Copiado ✔"); } }
+function download(name,data,type){ const b=new Blob([data],{type}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+function exportar(){ download(`kit-2027-respaldo-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(S,null,1), "application/json"); toast("Respaldo descargado"); }
+function importar(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d||typeof d!=="object"||!("situacion" in d)) throw 0;
+      if(!confirm("¿Reemplazar tus datos actuales por los del respaldo?")) return;
+      S=Object.assign(fresh(),d); localStorage.setItem(KEY,JSON.stringify(S)); go("inicio"); toast("Respaldo restaurado"); }
+    catch(_){ toast("Ese archivo no es un respaldo válido"); } }; r.readAsText(f); e.target.value=""; }
+function ics(){ const c=S.plan.compromiso, d=new Date(c.fecha); if(isNaN(d)) return;
+  const f=x=>x.toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""); const e=new Date(d.getTime()+30*6e4);
+  const tx=s=>String(s).replace(/[\\;,]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  download("compromiso.ics",["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Kit2027//ES","BEGIN:VEVENT",`UID:${uid()}@kit2027`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(d)}`,`DTEND:${f(e)}`,`SUMMARY:${tx(c.accion)}`,`DESCRIPTION:${tx("Cómo sabré que avancé: "+(c.medida||""))}`,"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:Recordatorio","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n"),"text/calendar"); }
+
+/* ---------- Tema, instalación y modo sin conexión ---------- */
+function applyTheme(){ if(S.tema) document.documentElement.dataset.theme=S.tema; else delete document.documentElement.dataset.theme; }
+document.getElementById("themeBtn").addEventListener("click",()=>{ const dark=matchMedia("(prefers-color-scheme: dark)").matches; const cur=S.tema||(dark?"dark":"light"); S.tema=cur==="dark"?"light":"dark"; applyTheme(); save(); });
+let deferredPrompt=null;
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredPrompt=e; const b=document.getElementById("instBtn"); if(b) b.hidden=false; });
+if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+setInterval(()=>{ if(tab==="espera"&&!document.activeElement.matches("input")) render(); },60000);
+
+applyTheme();
+const h=location.hash.slice(1); if(V[h]) tab=h;
+render();
+</script>
+</body>
+</html>
