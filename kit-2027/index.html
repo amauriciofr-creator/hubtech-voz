@@ -207,8 +207,30 @@ function fresh(){
     decisiones:{}, espera:[], tema:""
   };
 }
+function ejemplo(){
+  const s=fresh(), hoy=new Date(), dia=n=>{ const x=new Date(hoy); x.setDate(x.getDate()+n); return x.getDate(); };
+  const V=(v,n)=>({v:String(v),n:n||""});
+  s.situacion={ingresos:V(1250,"Sueldo + ventas por catálogo"),vivienda:V(350,"Arriendo"),alimentacion:V(310),servicios:V(85,"Luz, agua, internet, plan celular"),transporte:V(90),salud:V(40),educacion:V(60),cuotas:V(215),otrosnec:V(45),noesenciales:V(120,"Comidas fuera, streaming")};
+  const lun=mondayOf(hoy), prev=d=>{ const x=new Date(lun+"T00:00"); x.setDate(x.getDate()-7*d); return x.toISOString().slice(0,10); };
+  s.semana={inicio:lun,filas:{alimentacion:{p:"75",r:"82"},transporte:{p:"22",r:"18"},vivienda:{p:"20",r:"20"},salud:{p:"10",r:"4"},deudas:{p:"55",r:"55"},otros:{p:"10",r:"14"},gustos:{p:"20",r:"31"},ahorro:{p:"15",r:"10"}},cierre:{q1:"Gustos: dos pedidos a domicilio",q2:"",q3:"Cuota de la tarjeta",q4:""}};
+  s.historial=[{inicio:prev(3),p:240,r:271},{inicio:prev(2),p:235,r:248},{inicio:prev(1),p:230,r:226}];
+  s.deudas=[{id:uid(),acreedor:"Tarjeta de crédito",saldo:"1850",cuota:"95",tasa:"16,5",dia:String(dia(3)),notas:"Cargo por atraso: $15"},
+    {id:uid(),acreedor:"Cooperativa (préstamo)",saldo:"2400",cuota:"110",tasa:"12",dia:String(dia(12)),notas:"Faltan 24 cuotas"},
+    {id:uid(),acreedor:"Almacén de electrodomésticos",saldo:"180",cuota:"10",tasa:"por confirmar",dia:String(dia(20)),notas:""}];
+  s.gestion={texto:"Pedir al banco por escrito el costo total de diferir la tarjeta",fecha:""};
+  s.auditoria=[["Suscripciones / aplicaciones","22,98","Poco","Cancelar"],["Comisiones bancarias","4,50","Sí","Negociar"],["Teléfono / internet","45","Sí","Negociar"],["Entregas / transporte","38","Sí","Reemplazar"],["Compras pequeñas frecuentes","30","No","Cancelar"],["Gimnasio","25","No","Cancelar"]].map(([n,m,u,a])=>({id:uid(),nombre:n,monto:m,uso:u,accion:a}));
+  s.ingreso.filtro={problema:"Negocios del barrio sin fotos buenas para vender en redes",quien:"Tiendas, panaderías y salones de belleza cercanos",solucion:"10 fotos de productos editadas con el celular",costo:"Solo mi tiempo y transporte ($3)",margen:"$22 por pedido"};
+  s.ingreso.oferta={cliente:"negocios del barrio",problema:"la falta de fotos atractivas para redes",solucion:"10 fotos de producto editadas en 48 horas",precio:"$25"};
+  s.ingreso.charlas=[["Panadería La Espiga","pago","Quiere también un video corto"],["Salón Belleza Luz","compraria","Prefiere pagar en dos partes"],["Tienda Don Pepe","interes",""],["Ferretería Central","no","Ya tiene quien le haga fotos"],["Florería Rosa","compraria",""]].map(([q,e,c])=>({id:uid(),quien:q,estado:e,cambio:c}));
+  s.plan.dias=[true,true,true,true,false,false,false];
+  s.plan.compromiso={accion:"Hablar con 5 negocios más y mostrar la oferta",fecha:"",medida:"Tener 10 conversaciones anotadas"};
+  s.decisiones={aprendi:"Gasto más en antojos los fines de semana",gasto:"Pedidos a domicilio"};
+  s.espera=[{id:uid(),cosa:"Audífonos inalámbricos",monto:"45",t:Date.now()-26*36e5,decision:""},{id:uid(),cosa:"Zapatos deportivos",monto:"70",t:Date.now()-5*36e5,decision:""},{id:uid(),cosa:"Chaqueta",monto:"60",t:Date.now()-50*36e5,decision:"no"}];
+  s.ejemplo=true; return s;
+}
 let S;
-try { S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)||"null")||{}); } catch(e){ S = fresh(); }
+let guardado=null; try { guardado=JSON.parse(localStorage.getItem(KEY)||"null"); } catch(e){}
+S = guardado ? Object.assign(fresh(), guardado) : ((window.KIT_DEMO||location.hash==="#demo") ? ejemplo() : fresh());
 let saveT;
 function save(){ clearTimeout(saveT); saveT = setTimeout(()=>{ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast("No se pudo guardar: memoria llena"); } }, 250); }
 function getPath(p){ return p.split(".").reduce((o,k)=>o==null?o:o[k], S); }
@@ -271,9 +293,10 @@ V.inicio = () => {
   const espera=S.espera.filter(e=>!e.decision);
   const listas=espera.filter(e=>Date.now()-e.t>=864e5).length;
   let estado="";
-  if(!s.lleno) estado=`<div class="note"><b>Empieza aquí:</b> reserva 30 a 45 minutos para tu diagnóstico. Después, 15 minutos cada semana. Usa cifras reales; si no conoces un dato, escribe “por confirmar” en las notas.<div style="margin-top:10px"><button class="btn" data-go="situacion">Completar mi situación</button></div></div>`;
+  if(!s.lleno) estado=`<div class="note"><b>Empieza aquí:</b> reserva 30 a 45 minutos para tu diagnóstico. Después, 15 minutos cada semana. Usa cifras reales; si no conoces un dato, escribe “por confirmar” en las notas.<div style="margin-top:10px"><div class="btns"><button class="btn" data-go="situacion">Completar mi situación</button><button class="btn ghost" data-act="verEjemplo">Ver con datos de ejemplo</button></div></div></div>`;
   else if(s.disponible<0) estado=`<div class="note" style="background:var(--bad-bg);border-color:transparent"><b style="color:var(--bad)">Tu disponible es negativo.</b> Es una señal para priorizar necesidades básicas y buscar opciones de apoyo o renegociación segura directamente con tus acreedores.</div>`;
-  return `
+  const banner=S.ejemplo?`<div class="note" style="background:var(--warn-bg);border-color:transparent"><b style="color:var(--warn)">Estás viendo datos de ejemplo.</b> Explora todas las pestañas con libertad. <div style="margin-top:10px"><button class="btn small" data-act="limpiar">Empezar con mis propios datos</button></div></div>`:"";
+  return `${banner}
   <h2>Hola 👋</h2><p class="lead">Tu resumen. Todo se guarda solo en este teléfono.</p>
   ${estado}
   <div class="kpis">
@@ -544,7 +567,7 @@ view.addEventListener("click",async e=>{
   if(t.dataset.go){ e.preventDefault(); go(t.dataset.go); return; }
   if(t.dataset.del){ const p=t.dataset.del.split("."), i=+p.pop(), arr=getPath(p.join("."));
     const label=(arr[i].acreedor||arr[i].nombre||arr[i].quien||"este elemento");
-    if(!confirm(`¿Eliminar ${label}?`)) return; arr.splice(i,1); save(); const y=scrollY; render(); scrollTo(0,y); return; }
+    if(!await ask(`¿Eliminar ${label}?`,"Eliminar")) return; arr.splice(i,1); save(); const y=scrollY; render(); scrollTo(0,y); return; }
   if(t.dataset.orden){ S.orden=t.dataset.orden; save(); render(); return; }
   if(t.dataset.copy){ const i=+t.dataset.copy; let txt=PROMPTS[i][1];
     if(t.dataset.fill){ txt=txt.replace("[categorías y valores]", SITUACION.filter(([k])=>S.situacion[k]&&S.situacion[k].v).map(([k,l])=>`${l}: ${money(num(S.situacion[k].v))}`).join("; ")); }
@@ -560,22 +583,29 @@ view.addEventListener("click",async e=>{
     const filas={}; SEMANA.forEach(([k])=>{ filas[k]={p:(S.semana.filas[k]||{}).p||"",r:""}; });
     const nx=new Date(S.semana.inicio+"T00:00"); nx.setDate(nx.getDate()+7);
     S.semana={inicio:nx.toISOString().slice(0,10),filas,cierre:{}}; save(); render(); toast("Semana guardada en tu historial"); }
-  if(a==="nuevoCiclo"){ if(!confirm("¿Desmarcar los 7 días y empezar un nuevo ciclo?")) return; S.plan.dias=S.plan.dias.map(()=>false); S.plan.ciclo++; save(); render(); }
+  if(a==="nuevoCiclo"){ if(!await ask("¿Desmarcar los 7 días y empezar un nuevo ciclo?","Empezar")) return; S.plan.dias=S.plan.dias.map(()=>false); S.plan.ciclo++; save(); render(); }
   if(a==="ics") ics();
   if(a==="addEspera"){ const cosa=document.getElementById("eCosa").value.trim(); if(!cosa){ toast("Escribe qué quieres comprar"); return; }
     S.espera.push({id:uid(),cosa,monto:document.getElementById("eMonto").value,t:Date.now(),decision:""}); save(); render(); toast("Te esperamos en 24 horas ⏳"); }
   if(a==="exportar") exportar();
   if(a==="importar"){ const f=document.getElementById("fileIn"); f.onchange=importar; f.click(); }
-  if(a==="reset"){ if(!confirm("¿Borrar todos tus datos de este teléfono? No se puede deshacer.")) return; const tema=S.tema; S=fresh(); S.tema=tema; localStorage.setItem(KEY,JSON.stringify(S)); go("inicio"); toast("Datos borrados"); }
+  if(a==="verEjemplo"){ const tema=S.tema; S=ejemplo(); S.tema=tema; save(); render(); toast("Datos de ejemplo cargados"); }
+  if(a==="limpiar"){ if(!await ask("¿Borrar los datos de ejemplo y empezar con los tuyos?","Empezar")) return; const tema=S.tema; S=fresh(); S.tema=tema; localStorage.setItem(KEY,JSON.stringify(S)); go("situacion"); }
+  if(a==="reset"){ if(!await ask("¿Borrar todos tus datos de este teléfono? No se puede deshacer.","Borrar todo")) return; const tema=S.tema; S=fresh(); S.tema=tema; localStorage.setItem(KEY,JSON.stringify(S)); go("inicio"); toast("Datos borrados"); }
   if(a==="instalar"&&deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; t.hidden=true; }
 });
 
+function ask(msg,ok){ return new Promise(res=>{ const d=document.getElementById("dlg"), b=document.getElementById("dlgBody");
+  b.innerHTML=`<p style="margin:0 0 16px;font-size:16px">${esc(msg)}</p><div class="btns" style="justify-content:flex-end"><button class="btn ghost" data-r="0">Cancelar</button><button class="btn" data-r="1">${esc(ok||"Sí")}</button></div>`;
+  b.onclick=e=>{ const r=e.target.closest("[data-r]"); if(!r) return; d.close(); res(r.dataset.r==="1"); };
+  d.oncancel=()=>res(false);
+  if(d.showModal) d.showModal(); else res(true); }); }
 async function copy(txt){ try{ await navigator.clipboard.writeText(txt); toast("Copiado ✔"); }catch(e){ const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Copiado ✔"); } }
 function download(name,data,type){ const b=new Blob([data],{type}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 function exportar(){ download(`kit-2027-respaldo-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(S,null,1), "application/json"); toast("Respaldo descargado"); }
 function importar(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
-  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d||typeof d!=="object"||!("situacion" in d)) throw 0;
-      if(!confirm("¿Reemplazar tus datos actuales por los del respaldo?")) return;
+  r.onload=async ()=>{ try{ const d=JSON.parse(r.result); if(!d||typeof d!=="object"||!("situacion" in d)) throw 0;
+      if(!await ask("¿Reemplazar tus datos actuales por los del respaldo?","Reemplazar")) return;
       S=Object.assign(fresh(),d); localStorage.setItem(KEY,JSON.stringify(S)); go("inicio"); toast("Respaldo restaurado"); }
     catch(_){ toast("Ese archivo no es un respaldo válido"); } }; r.readAsText(f); e.target.value=""; }
 function ics(){ const c=S.plan.compromiso, d=new Date(c.fecha); if(isNaN(d)) return;
